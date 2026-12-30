@@ -4,8 +4,11 @@ import {
   BROADCAST_EVENT,
   CHANNEL_PREFIX,
   CONNECTION_TIMEOUT_MS,
+  CREATOR_MAX_VISIBLE_FAILURES,
+  CREATOR_RECONNECT_DELAY_MS,
   DATA_CHANNEL_LABEL,
   ICE_SERVERS,
+  JOIN_RETRY_INTERVAL_MS,
   LOW_WATER_MARK,
   PROTOCOL_VERSION,
   extractCandidateType,
@@ -53,6 +56,13 @@ export class WebRTCSession {
   private remotePeerId: string | null = null;
   private pendingIce: RTCIceCandidateInit[] = [];
   private timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+  private joinRetryTimer: ReturnType<typeof setInterval> | null = null;
+  private hasReceivedOffer = false;
+  private creatorReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibleFailedAttempts = 0;
+  private isResubscribing = false;
+  private channelRemovalPromise: Promise<void> | null = null;
+  private visibilityListener: (() => void) | null = null;
   private statsTimers: ReturnType<typeof setTimeout>[] = [];
   private lastCandidateSummary = '';
   private destroyed = false;
@@ -86,15 +96,26 @@ export class WebRTCSession {
       return;
     }
 
-    const channelName = `${CHANNEL_PREFIX}${this.code}`;
-    this.callbacks.onPhaseChange('subscribing', `Joining signalling channel ${channelName}...`);
-    this.callbacks.onLog('info', `Subscribing to channel ${channelName} (broadcast self: false)`);
+    if (this.role === 'creator') {
+      this.attachVisibilityListener();
+    }
 
     // Joiners enforce the 20s timeout right away so a dead/missing code fails cleanly.
     // Creators start the 20s timeout once a joiner arrives so the user has time to scan the QR code.
     if (this.role === 'joiner') {
       this.startTimeout('No response within 20 seconds. Make sure the creator screen is open and try again.');
     }
+
+    const channelName = `${CHANNEL_PREFIX}${this.code}`;
+    this.callbacks.onPhaseChange('subscribing', `Joining signalling channel ${channelName}...`);
+    this.subscribeToChannel();
+  }
+
+  private subscribeToChannel(): void {
+    if (this.destroyed || this.failedOrBusy || this.channelLeft || !this.supabase) return;
+
+    const channelName = `${CHANNEL_PREFIX}${this.code}`;
+    this.callbacks.onLog('info', `Subscribing to channel ${channelName} (broadcast self: false)`);
 
     const channel = this.supabase.channel(channelName, {
       config: {
@@ -104,7 +125,7 @@ export class WebRTCSession {
     this.channel = channel;
 
     channel.on('broadcast', { event: BROADCAST_EVENT }, (envelope: { payload?: unknown }) => {
-      if (this.destroyed || this.failedOrBusy) return;
+      if (channel !== this.channel || this.destroyed || this.failedOrBusy || this.channelLeft) return;
       const msg = parseSignalMessage(envelope.payload);
       if (!msg) {
         this.callbacks.onLog('warn', 'Ignored malformed signalling message');
@@ -117,7 +138,7 @@ export class WebRTCSession {
     });
 
     channel.subscribe((status, err) => {
-      if (this.destroyed || this.channelLeft) return;
+      if (channel !== this.channel || this.destroyed || this.channelLeft) return;
 
       if (err) {
         this.callbacks.onLog('error', `Channel status ${status}: ${err.message}`);
@@ -127,23 +148,199 @@ export class WebRTCSession {
 
       if (status === 'SUBSCRIBED') {
         if (this.role === 'creator') {
-          this.callbacks.onPhaseChange('waiting-for-peer', 'Waiting for the other device to join...');
+          this.visibleFailedAttempts = 0;
+          if (!this.remotePeerId) {
+            this.callbacks.onPhaseChange('waiting-for-peer', 'Waiting for the other device to join...');
+          }
         } else {
           this.callbacks.onPhaseChange('connecting', 'Joined channel. Sending join signal...');
-          void this.sendSignal({
-            v: PROTOCOL_VERSION,
-            from: this.peerId,
-            type: 'join',
-            data: {},
-          });
+          this.startJoinRetry();
         }
-      } else if (status === 'CHANNEL_ERROR') {
-        this.fail('Signalling channel error. Check your network and try again.');
-      } else if (status === 'TIMED_OUT') {
-        this.fail('Signalling channel subscription timed out. Try again.');
-      } else if (status === 'CLOSED' && !this.everConnected && !this.failedOrBusy) {
-        this.fail('Signalling channel closed before connection completed.');
+        return;
       }
+
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        if (this.isCreatorWaitingForPeer()) {
+          this.handleCreatorChannelLoss(status);
+          return;
+        }
+
+        if (status === 'CHANNEL_ERROR') {
+          this.fail('Signalling channel error. Check your network and try again.');
+        } else if (status === 'TIMED_OUT') {
+          this.fail('Signalling channel subscription timed out. Try again.');
+        } else if (!this.everConnected && !this.failedOrBusy) {
+          this.fail('Signalling channel closed before connection completed.');
+        }
+      }
+    });
+  }
+
+  private isCreatorWaitingForPeer(): boolean {
+    return (
+      this.role === 'creator' &&
+      this.remotePeerId === null &&
+      !this.everConnected &&
+      !this.failedOrBusy &&
+      !this.destroyed &&
+      !this.channelLeft
+    );
+  }
+
+  private isPageHidden(): boolean {
+    return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  }
+
+  private attachVisibilityListener(): void {
+    if (typeof document === 'undefined') return;
+    this.removeVisibilityListener();
+
+    this.visibilityListener = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!this.isCreatorWaitingForPeer()) return;
+      if (this.channel && this.channel.state === 'joined') return;
+
+      this.callbacks.onLog(
+        'info',
+        'Page became visible while waiting for peer; checking signalling channel',
+      );
+      void this.resubscribeCreatorChannel();
+    };
+    document.addEventListener('visibilitychange', this.visibilityListener);
+  }
+
+  private removeVisibilityListener(): void {
+    if (this.visibilityListener && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
+    }
+    this.visibilityListener = null;
+  }
+
+  private clearCreatorReconnectTimer(): void {
+    if (this.creatorReconnectTimer !== null) {
+      clearTimeout(this.creatorReconnectTimer);
+      this.creatorReconnectTimer = null;
+    }
+  }
+
+  private detachAndRemoveOldChannel(): void {
+    const oldChannel = this.channel;
+    this.channel = null;
+    if (!oldChannel) return;
+
+    const removePromise = (
+      this.supabase ? this.supabase.removeChannel(oldChannel) : oldChannel.unsubscribe()
+    )
+      .then(() => undefined)
+      .catch((err) => {
+        const text = err instanceof Error ? err.message : String(err);
+        this.callbacks.onLog('warn', `Error removing old channel: ${text}`);
+      });
+
+    const prev = this.channelRemovalPromise;
+    this.channelRemovalPromise = prev
+      ? prev.then(() => removePromise)
+      : removePromise;
+  }
+
+  private handleCreatorChannelLoss(status: string): void {
+    this.detachAndRemoveOldChannel();
+    this.clearCreatorReconnectTimer();
+
+    if (this.isPageHidden()) {
+      this.callbacks.onLog(
+        'warn',
+        `Channel ${status} while page is hidden; waiting until visible to reconnect`,
+      );
+      this.callbacks.onPhaseChange('subscribing', 'Reconnecting...');
+      return;
+    }
+
+    this.visibleFailedAttempts += 1;
+    this.callbacks.onLog(
+      'warn',
+      `Channel ${status} while waiting for peer (attempt ${this.visibleFailedAttempts}/${CREATOR_MAX_VISIBLE_FAILURES})`,
+    );
+
+    if (this.visibleFailedAttempts >= CREATOR_MAX_VISIBLE_FAILURES) {
+      this.fail('Signalling channel unavailable after 3 attempts. Check your network and try again.');
+      return;
+    }
+
+    this.callbacks.onPhaseChange('subscribing', 'Reconnecting...');
+    this.creatorReconnectTimer = setTimeout(() => {
+      this.creatorReconnectTimer = null;
+      if (!this.isCreatorWaitingForPeer() || this.isPageHidden()) return;
+      void this.resubscribeCreatorChannel();
+    }, CREATOR_RECONNECT_DELAY_MS);
+  }
+
+  private async resubscribeCreatorChannel(): Promise<void> {
+    if (this.isResubscribing || !this.isCreatorWaitingForPeer() || this.isPageHidden()) return;
+
+    this.isResubscribing = true;
+    this.clearCreatorReconnectTimer();
+    this.callbacks.onPhaseChange('subscribing', 'Reconnecting...');
+
+    try {
+      if (this.channel && this.channel.state !== 'joined') {
+        this.detachAndRemoveOldChannel();
+      }
+      if (this.channelRemovalPromise) {
+        await this.channelRemovalPromise;
+        this.channelRemovalPromise = null;
+      }
+      if (!this.isCreatorWaitingForPeer() || this.isPageHidden()) return;
+      if (this.channel && this.channel.state === 'joined') return;
+
+      this.subscribeToChannel();
+    } finally {
+      this.isResubscribing = false;
+    }
+  }
+
+  private startJoinRetry(): void {
+    this.stopJoinRetry();
+    if (
+      this.role !== 'joiner' ||
+      this.destroyed ||
+      this.failedOrBusy ||
+      this.channelLeft ||
+      this.everConnected ||
+      this.hasReceivedOffer
+    ) {
+      return;
+    }
+
+    void this.sendJoinSignal();
+    this.joinRetryTimer = setInterval(() => {
+      if (
+        this.destroyed ||
+        this.failedOrBusy ||
+        this.channelLeft ||
+        this.everConnected ||
+        this.hasReceivedOffer
+      ) {
+        this.stopJoinRetry();
+        return;
+      }
+      void this.sendJoinSignal();
+    }, JOIN_RETRY_INTERVAL_MS);
+  }
+
+  private stopJoinRetry(): void {
+    if (this.joinRetryTimer !== null) {
+      clearInterval(this.joinRetryTimer);
+      this.joinRetryTimer = null;
+    }
+  }
+
+  private sendJoinSignal(): Promise<void> {
+    return this.sendSignal({
+      v: PROTOCOL_VERSION,
+      from: this.peerId,
+      type: 'join',
+      data: {},
     });
   }
 
@@ -153,6 +350,7 @@ export class WebRTCSession {
     this.callbacks.onTimeoutDeadline(deadline);
     this.timeoutHandle = setTimeout(() => {
       if (this.destroyed || this.everConnected || this.failedOrBusy) return;
+      this.stopJoinRetry();
       this.callbacks.onLog('error', `Connection timed out after ${CONNECTION_TIMEOUT_MS / 1000}s`);
       this.fail(message);
     }, CONNECTION_TIMEOUT_MS);
@@ -198,7 +396,10 @@ export class WebRTCSession {
       }
       this.callbacks.onLog('warn', `rx signal: busy from ${shortPeerId(msg.from)} (${msg.data.reason})`);
       this.failedOrBusy = true;
+      this.stopJoinRetry();
+      this.clearCreatorReconnectTimer();
       this.clearTimeout();
+      this.removeVisibilityListener();
       this.callbacks.onPhaseChange('busy', msg.data.reason || 'This code already has two devices connected.');
       await this.leaveChannel();
       this.closePeerConnection();
@@ -211,6 +412,7 @@ export class WebRTCSession {
       if (this.role === 'creator') {
         if (!this.remotePeerId) {
           this.remotePeerId = msg.from;
+          this.clearCreatorReconnectTimer();
           this.callbacks.onPhaseChange('connecting', 'Peer joined. Creating WebRTC offer...');
           this.startTimeout(
             'Could not open a direct WebRTC connection within 20 seconds (no TURN server is used).',
@@ -219,7 +421,7 @@ export class WebRTCSession {
           return;
         }
         if (this.remotePeerId === msg.from) {
-          // Idempotent ignore for duplicate join from the same peer
+          // Idempotent ignore for duplicate join from the paired peer
           return;
         }
         // Third device attempting to join the same code
@@ -264,6 +466,8 @@ export class WebRTCSession {
         this.callbacks.onLog('warn', `Ignoring offer from unexpected peer ${shortPeerId(msg.from)}`);
         return;
       }
+      this.hasReceivedOffer = true;
+      this.stopJoinRetry();
       this.remotePeerId = msg.from;
       this.callbacks.onPhaseChange('connecting', 'Received offer. Creating WebRTC answer...');
       await this.handleOffer(msg.from, msg.data.sdp);
@@ -405,6 +609,8 @@ export class WebRTCSession {
     channel.onopen = () => {
       if (this.destroyed) return;
       this.everConnected = true;
+      this.stopJoinRetry();
+      this.clearCreatorReconnectTimer();
       this.clearTimeout();
       this.callbacks.onConnectionWarning(null);
       this.callbacks.onLog(
@@ -599,7 +805,10 @@ export class WebRTCSession {
   private fail(message: string): void {
     if (this.destroyed || this.failedOrBusy) return;
     this.failedOrBusy = true;
+    this.stopJoinRetry();
+    this.clearCreatorReconnectTimer();
     this.clearTimeout();
+    this.removeVisibilityListener();
     this.callbacks.onLog('error', message);
     this.callbacks.onPhaseChange('failed', message);
     void this.leaveChannel();
@@ -609,6 +818,9 @@ export class WebRTCSession {
   private handlePostConnectDrop(reason: string): void {
     if (this.destroyed || this.failedOrBusy) return;
     this.failedOrBusy = true;
+    this.stopJoinRetry();
+    this.clearCreatorReconnectTimer();
+    this.removeVisibilityListener();
     this.clearStatsTimers();
     this.callbacks.onConnectionWarning(null);
     this.callbacks.onDataChannelClose(reason);
@@ -616,10 +828,12 @@ export class WebRTCSession {
   }
 
   private async leaveChannel(): Promise<void> {
-    if (this.channelLeft || !this.channel) return;
+    if (this.channelLeft) return;
     this.channelLeft = true;
+    this.clearCreatorReconnectTimer();
     const ch = this.channel;
     this.channel = null;
+    if (!ch) return;
 
     this.callbacks.onLog('info', `Leaving signalling channel ${CHANNEL_PREFIX}${this.code}`);
     try {
@@ -673,7 +887,10 @@ export class WebRTCSession {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.stopJoinRetry();
+    this.clearCreatorReconnectTimer();
     this.clearTimeout();
+    this.removeVisibilityListener();
     void this.leaveChannel();
     this.closePeerConnection();
   }

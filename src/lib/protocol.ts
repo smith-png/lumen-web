@@ -13,6 +13,9 @@ export const ICE_SERVERS: RTCIceServer[] = [
 
 export const DATA_CHANNEL_LABEL = 'file-transfer';
 export const CONNECTION_TIMEOUT_MS = 20_000;
+export const JOIN_RETRY_INTERVAL_MS = 2_000;
+export const CREATOR_RECONNECT_DELAY_MS = 1_000;
+export const CREATOR_MAX_VISIBLE_FAILURES = 3;
 
 export const CHUNK_SIZE = 16 * 1024; // 16 KB
 export const HIGH_WATER_MARK = 4 * 1024 * 1024; // 4 MB

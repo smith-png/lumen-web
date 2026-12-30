@@ -65,7 +65,7 @@ Receiver validation rules:
 ### Message Types
 
 #### `join` (Joiner -> Broadcast)
-Sent by the joiner **only after** its Supabase channel subscription reports status `SUBSCRIBED`.
+Sent by the joiner **only after** its Supabase channel subscription reports status `SUBSCRIBED`: sent immediately once, and then repeated every **2,000 ms** until an `offer` or `busy` reply arrives, the session fails or is destroyed, or the 20-second timeout ends (at most one retry timer runs at a time).
 
 ```json
 {
@@ -148,18 +148,28 @@ Sent when a third peer sends `join` while two peers are already paired on the ch
    - While still on the signalling channel, if the joiner has locked onto a creator `remotePeerId` and sees a `join` from a third peer, it also replies `busy` addressed to that third peer.
    - On receiving `busy`, a client checks `data.to === selfPeerId`. If it does not match, the connected/pairing pair ignores it. If it matches, the third peer closes its channel and peer connection and shows the busy message.
    - Once the data channel opens, both peers leave the Supabase channel. If a third device joins after both have left, nobody responds and the third device times out after 20 seconds.
-2. **Addressing filter**:
+2. **Join retry & idempotent creator offer**:
+   - After subscribing (`SUBSCRIBED`), the joiner sends `join` immediately and retries every **2,000 ms** on a single timer.
+   - The joiner stops retrying as soon as an `offer` or `busy` addressed to it arrives, the session fails or is destroyed, or the 20-second connection timeout expires.
+   - The creator locks `remotePeerId` on the first `join` it receives, ignores repeat `join` messages from that same `remotePeerId`, and creates only one offer.
+3. **Creator signalling recovery (while waiting for a peer)**:
+   - While the creator has not yet received a peer (`remotePeerId` is unset), a channel `CHANNEL_ERROR`, `TIMED_OUT`, or `CLOSED` status does not fail the session immediately.
+   - The creator removes the old channel first (ignoring any late callbacks from it) and displays `"Reconnecting..."`.
+   - If the page is hidden (`document.visibilityState === "hidden"`), the creator waits without counting a visible failure. When the page becomes visible again, it checks the channel and resubscribes if not `"joined"`, reusing the same pairing `code` and `peerId`.
+   - While visible, after **3 failed attempts** (`CHANNEL_ERROR`, `TIMED_OUT`, or `CLOSED`), the creator fails the session and shows the failure screen. A successful `SUBSCRIBED` resets the visible failure counter.
+   - The visibility listener is removed when the session ends. Once a peer has joined, any subsequent signalling channel failure fails the session immediately as normal.
+4. **Addressing filter**:
    - For `offer`, `answer`, and `ice`, receivers ignore any message where `data.to !== selfPeerId`.
    - Once `remotePeerId` is locked, messages from any other `from` (except answering a new `join` with `busy`) are ignored.
-3. **ICE candidate queueing**:
+5. **ICE candidate queueing**:
    - If an `ice` message arrives before `remoteDescription` is set (including before `offer` arrives on the joiner), append it to an in-memory queue.
    - Immediately after `setRemoteDescription(...)` succeeds, flush all queued candidates via `addIceCandidate(...)` in arrival order.
-4. **Leaving signalling channel**:
+6. **Leaving signalling channel**:
    - As soon as the WebRTC data channel emits `open`, both peers unsubscribe and remove the Supabase channel (`removeChannel`).
-5. **20-second connection timeout**:
+7. **20-second connection timeout**:
    - **Joiner**: Starts a 20,000 ms timer immediately when beginning to join the code.
    - **Creator**: Waits for the first `join` message (so the user has time to scan the QR code), then starts a 20,000 ms timer when creating the offer.
-   - If the data channel is not open when the timer fires, the client stops signalling, closes the peer connection, and shows a failure message with a "Try again" action.
+   - If the data channel is not open when the timer fires, the client stops any join retries, stops signalling, closes the peer connection, and shows a failure message with a "Try again" action.
 
 ## 4. WebRTC & Data Channel Settings
 
