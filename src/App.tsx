@@ -30,7 +30,6 @@ import {
   generateCode,
   isValidCode,
   normalizeCode,
-  type CandidateInfo,
 } from './lib/protocol';
 import { getSupabaseEnvStatus } from './lib/supabaseClient';
 import {
@@ -65,6 +64,22 @@ function routeTitle(route: AppRoute): string {
       return 'Timers';
     case 'games':
       return 'Games';
+  }
+}
+
+function plainPhaseLabel(phase: SessionPhase): string {
+  switch (phase) {
+    case 'waiting-for-peer':
+      return 'Waiting';
+    case 'subscribing':
+    case 'connecting':
+      return 'Connecting';
+    case 'connected':
+      return 'Connected';
+    case 'disconnected':
+    case 'failed':
+    case 'busy':
+      return 'Disconnected';
   }
 }
 
@@ -111,14 +126,15 @@ export default function App() {
   const [joinError, setJoinError] = useState<string | null>(null);
 
   const [phase, setPhase] = useState<SessionPhase>('subscribing');
-  const [phaseMessage, setPhaseMessage] = useState('');
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
-  const [candidateInfo, setCandidateInfo] = useState<CandidateInfo | null>(null);
   const [deadlineMs, setDeadlineMs] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [copyLinkStatus, setCopyLinkStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [confirmNewSession, setConfirmNewSession] = useState(false);
 
   const [transfers, setTransfers] = useState<TransferItem[]>([]);
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
   const [logs, setLogs] = useState<LogEntry[]>([]);
 
   const nextLogIdRef = useRef(1);
@@ -176,7 +192,9 @@ export default function App() {
     setDeadlineMs(null);
     setSecondsLeft(null);
     setConnectionWarning(null);
-    setCandidateInfo(null);
+    setConfirmDisconnect(false);
+    setConfirmNewSession(false);
+    setSavedIds(new Set());
     setTransfers([]);
   }, []);
 
@@ -188,7 +206,6 @@ export default function App() {
       setRole(targetRole);
       setCode(targetCode);
       setPhase('subscribing');
-      setPhaseMessage('Starting signalling...');
       setCopyLinkStatus('idle');
       setJoinError(null);
 
@@ -199,13 +216,15 @@ export default function App() {
       transferRef.current = transferCtrl;
 
       const session = new WebRTCSession(targetCode, targetRole, {
-        onPhaseChange: (nextPhase, message) => {
+        onPhaseChange: (nextPhase) => {
           setPhase(nextPhase);
-          if (message !== undefined) {
-            setPhaseMessage(message);
+          if (nextPhase !== 'connected') {
+            setConfirmDisconnect(false);
           }
         },
-        onCandidateInfo: (info) => setCandidateInfo(info),
+        onCandidateInfo: () => {
+          // Candidate info is logged in diagnostics by WebRTCSession
+        },
         onDataChannelOpen: (channel) => {
           transferCtrl.setChannel(channel);
         },
@@ -280,6 +299,33 @@ export default function App() {
     return () => clearInterval(timer);
   }, [deadlineMs]);
 
+  const activeTransferCount = transfers.filter(
+    (t) =>
+      t.status === 'queued' ||
+      t.status === 'sending' ||
+      t.status === 'waiting-ack' ||
+      t.status === 'receiving',
+  ).length;
+
+  const readyReceivedItems = transfers.filter(
+    (t) => t.direction === 'receive' && t.status === 'completed' && Boolean(t.url),
+  );
+
+  const hasRunningTransfer = activeTransferCount > 0;
+  const hasUnsavedReceived = readyReceivedItems.some((t) => !savedIds.has(t.id));
+
+  // Warn before closing or reloading while a transfer is running or received files are unsaved
+  useEffect(() => {
+    if (!hasRunningTransfer && !hasUnsavedReceived) return;
+
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasRunningTransfer, hasUnsavedReceived]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -312,9 +358,42 @@ export default function App() {
     setShareScreen('home');
     setRole(null);
     setCode('');
-    setPhaseMessage('');
     setCopyLinkStatus('idle');
     appendLog('info', 'Returned to start screen');
+  };
+
+  const performDisconnect = () => {
+    setConfirmDisconnect(false);
+    if (readyReceivedItems.length > 0) {
+      if (sessionRef.current) {
+        sessionRef.current.destroy();
+        sessionRef.current = null;
+      }
+      transferRef.current?.handleDisconnect('Disconnected.');
+      setDeadlineMs(null);
+      setSecondsLeft(null);
+      setConnectionWarning(null);
+      setPhase('disconnected');
+      appendLog('info', 'Disconnected by user (received files kept)');
+    } else {
+      handleBackToStart();
+    }
+  };
+
+  const handleDisconnectClick = () => {
+    if (hasRunningTransfer) {
+      setConfirmDisconnect(true);
+      return;
+    }
+    performDisconnect();
+  };
+
+  const handleNewSessionClick = () => {
+    if (hasUnsavedReceived) {
+      setConfirmNewSession(true);
+      return;
+    }
+    handleBackToStart();
   };
 
   const handleTryAgain = () => {
@@ -337,9 +416,20 @@ export default function App() {
     setTimeout(() => setCopyLinkStatus('idle'), 2000);
   };
 
-  const handleFilesSelected = (files: FileList) => {
+  const handleFilesSelected = useCallback((files: FileList | File[]) => {
     transferRef.current?.enqueueFiles(files);
-  };
+  }, []);
+
+  const handleMarkSaved = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
 
   const joinLink = useMemo(() => (code ? buildJoinLink(code) : ''), [code]);
 
@@ -349,14 +439,6 @@ export default function App() {
       phase === 'waiting-for-peer' ||
       phase === 'connecting' ||
       phase === 'connected');
-
-  const activeTransferCount = transfers.filter(
-    (t) =>
-      t.status === 'queued' ||
-      t.status === 'sending' ||
-      t.status === 'waiting-ack' ||
-      t.status === 'receiving',
-  ).length;
 
   const showPairingView =
     shareScreen === 'session' &&
@@ -426,11 +508,9 @@ export default function App() {
                     Sharing active
                     <span className="ml-2 font-normal tabular-nums text-muted">
                       · {code} ·{' '}
-                      {phase === 'connected'
-                        ? activeTransferCount > 0
-                          ? `${activeTransferCount} transferring`
-                          : 'Connected'
-                        : 'Connecting'}
+                      {phase === 'connected' && activeTransferCount > 0
+                        ? `${activeTransferCount} transferring`
+                        : plainPhaseLabel(phase)}
                     </span>
                   </span>
                 </span>
@@ -492,7 +572,7 @@ export default function App() {
 
                     <h1 className="mt-4 font-heading text-2xl font-bold text-ink">Nearby Share</h1>
                     <p className="mt-1.5 max-w-lg text-sm text-muted">
-                      Send files directly between devices over WebRTC without cloud storage.
+                      Send files directly between devices without cloud storage.
                     </p>
                   </div>
 
@@ -761,11 +841,11 @@ export default function App() {
                           </div>
                         )}
 
-                        <div className="mt-5 rounded-[16px] border border-subtle-outline bg-surface p-3.5 text-sm text-ink">
-                          <span>{phaseMessage}</span>
+                        <div className="mt-5 rounded-[16px] border border-subtle-outline bg-surface p-3.5 text-sm font-medium text-ink">
+                          <span>{plainPhaseLabel(phase)}</span>
                           {secondsLeft !== null && (
-                            <span className="ml-2 font-mono text-xs tabular-nums text-muted">
-                              ({secondsLeft}s remaining)
+                            <span className="ml-2 font-mono text-xs font-normal tabular-nums text-muted">
+                              ({secondsLeft}s)
                             </span>
                           )}
                         </div>
@@ -780,7 +860,11 @@ export default function App() {
                             {phase === 'busy' ? 'Code is busy' : 'Connection failed'}
                           </h2>
                         </div>
-                        <p className="mt-2 text-ink">{phaseMessage}</p>
+                        <p className="mt-2 text-ink">
+                          {phase === 'busy'
+                            ? 'This code already has two devices connected.'
+                            : 'Could not connect to the other device. Check your network and try again.'}
+                        </p>
                         <div className="mt-5 flex flex-wrap gap-2.5">
                           <button
                             type="button"
@@ -795,7 +879,7 @@ export default function App() {
                             onClick={handleBackToStart}
                             className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-outline bg-bg px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface"
                           >
-                            <span>Back to start</span>
+                            <span>New session</span>
                           </button>
                         </div>
                       </section>
@@ -813,67 +897,96 @@ export default function App() {
                                 aria-hidden="true"
                               />
                               <span>
-                                {phase === 'connected' ? 'Connected' : 'Disconnected'} · Code{' '}
+                                {plainPhaseLabel(phase)} · Code{' '}
                                 <span className="font-mono tracking-wider tabular-nums">
                                   {code}
                                 </span>
                               </span>
                             </p>
-                            <p className="mt-1.5 text-xs text-muted">
-                              Candidate types:{' '}
-                              {candidateInfo ? (
-                                <span className="font-mono font-semibold text-ink">
-                                  local={candidateInfo.localType}
-                                  {candidateInfo.localProtocol
-                                    ? ` (${candidateInfo.localProtocol})`
-                                    : ''}
-                                  {' · '}
-                                  remote={candidateInfo.remoteType}
-                                  {candidateInfo.remoteProtocol
-                                    ? ` (${candidateInfo.remoteProtocol})`
-                                    : ''}
-                                </span>
-                              ) : (
-                                <span>inspecting via getStats()...</span>
-                              )}
-                            </p>
                           </div>
+
                           <div className="flex flex-wrap gap-2">
-                            {phase === 'disconnected' && (
+                            {phase === 'connected' ? (
                               <button
                                 type="button"
-                                onClick={handleTryAgain}
-                                className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                                onClick={handleDisconnectClick}
+                                className="inline-flex min-h-[44px] items-center rounded-[12px] border border-subtle-outline bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
                               >
-                                <ArrowCounterClockwise
-                                  size={16}
-                                  weight="bold"
-                                  aria-hidden="true"
-                                />
-                                <span>Try again</span>
+                                Disconnect
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={handleNewSessionClick}
+                                className="inline-flex min-h-[44px] items-center rounded-[12px] bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                              >
+                                New session
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={handleBackToStart}
-                              className="inline-flex min-h-[44px] items-center rounded-[12px] border border-subtle-outline bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
-                            >
-                              {phase === 'connected' ? 'Disconnect' : 'Start over'}
-                            </button>
                           </div>
                         </div>
 
+                        {confirmDisconnect && phase === 'connected' && (
+                          <div className="mt-4 rounded-[16px] border border-outline bg-surface p-3.5 text-xs text-ink">
+                            <p className="font-semibold">
+                              A transfer is running. Disconnect now?
+                            </p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={performDisconnect}
+                                className="inline-flex min-h-[44px] items-center rounded-[12px] border border-error bg-error-container px-3.5 py-2 text-xs font-semibold text-error transition-opacity hover:opacity-90"
+                              >
+                                Disconnect now
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDisconnect(false)}
+                                className="inline-flex min-h-[44px] items-center rounded-[12px] border border-subtle-outline bg-surface-high px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-highest"
+                              >
+                                Keep connected
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {confirmNewSession && phase === 'disconnected' && (
+                          <div className="mt-4 rounded-[16px] border border-error bg-error-container p-3.5 text-xs text-ink">
+                            <p className="font-semibold text-error">
+                              You have unsaved received files. Start a new session anyway?
+                            </p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={handleBackToStart}
+                                className="inline-flex min-h-[44px] items-center rounded-[12px] bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+                              >
+                                Start new session
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmNewSession(false)}
+                                className="inline-flex min-h-[44px] items-center rounded-[12px] border border-outline bg-bg px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface"
+                              >
+                                Stay here
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         {connectionWarning && phase === 'connected' && (
                           <div className="mt-3 rounded-[12px] border border-outline bg-accent-container p-3 text-xs text-ink">
-                            {connectionWarning}
+                            Connection interrupted. Trying to recover...
                           </div>
                         )}
 
                         {phase === 'disconnected' && (
                           <div className="mt-3 rounded-[12px] border border-error bg-error-container p-3 text-xs text-error">
-                            {phaseMessage || 'Connection closed.'}{' '}
+                            Disconnected.{' '}
                             <span className="text-ink">
-                              You can still save any completed files below before starting over.
+                              {readyReceivedItems.length > 0
+                                ? 'Your received files are still available to save.'
+                                : 'Start a new session to connect again.'}
                             </span>
                           </div>
                         )}
@@ -885,7 +998,9 @@ export default function App() {
                     <TransferPanel
                       items={transfers}
                       disabled={phase !== 'connected'}
+                      savedIds={savedIds}
                       onFilesSelected={handleFilesSelected}
+                      onMarkSaved={handleMarkSaved}
                       onLog={appendLog}
                     />
                     <DiagnosticsPanel entries={logs} />
