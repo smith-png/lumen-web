@@ -1,0 +1,6 @@
+{
+  "name": "Lumen Web - Transfer Test",
+  "description": "Direct WebRTC file transfer test tool between devices using Supabase Realtime broadcast for signalling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
