@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CaretDown, CaretUp, Check, Copy } from '@phosphor-icons/react';
 import { formatLogsAsText, type LogEntry } from '../lib/logger';
 
 interface DiagnosticsPanelProps {
@@ -31,15 +32,17 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 export function DiagnosticsPanel({ entries }: DiagnosticsPanelProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!isOpen) return;
     const el = scrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [entries.length]);
+  }, [entries.length, isOpen]);
 
   const handleCopy = async () => {
     const text = formatLogsAsText(entries);
@@ -49,48 +52,78 @@ export function DiagnosticsPanel({ entries }: DiagnosticsPanelProps) {
   };
 
   return (
-    <section className="mt-6 rounded border border-neutral-300 bg-white">
-      <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-2.5">
-        <h2 className="text-sm font-semibold text-neutral-900">Diagnostics log</h2>
+    <section className="rounded-[20px] border border-subtle-outline bg-surface-low">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <button
           type="button"
-          onClick={() => void handleCopy()}
-          disabled={entries.length === 0}
-          className="rounded border border-neutral-300 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-expanded={isOpen}
+          className="flex min-h-[44px] flex-1 items-center justify-between gap-3 rounded-[12px] px-1 text-left text-sm font-semibold text-ink"
         >
-          {copyStatus === 'copied'
-            ? 'Copied'
-            : copyStatus === 'failed'
-              ? 'Copy failed'
-              : 'Copy log'}
+          <span className="flex items-center gap-2 font-heading">
+            <span>Diagnostics log</span>
+            <span className="font-sans text-xs font-medium tabular-nums text-muted">
+              · {entries.length} {entries.length === 1 ? 'event' : 'events'}
+            </span>
+          </span>
+          {isOpen ? (
+            <CaretUp size={18} weight="bold" className="shrink-0 text-muted" aria-hidden="true" />
+          ) : (
+            <CaretDown size={18} weight="bold" className="shrink-0 text-muted" aria-hidden="true" />
+          )}
         </button>
-      </div>
-      <div
-        ref={scrollRef}
-        className="max-h-72 overflow-y-auto bg-neutral-50 p-3 font-mono text-xs leading-relaxed text-neutral-800"
-      >
-        {entries.length === 0 ? (
-          <p className="text-neutral-500">No events yet.</p>
-        ) : (
-          <ul className="space-y-1">
-            {entries.map((entry) => (
-              <li
-                key={entry.id}
-                className={
-                  entry.level === 'error'
-                    ? 'break-words text-red-700'
-                    : entry.level === 'warn'
-                      ? 'break-words text-amber-800'
-                      : 'break-words text-neutral-800'
-                }
-              >
-                <span className="text-neutral-500">[{entry.timestamp}]</span>{' '}
-                <span>{entry.message}</span>
-              </li>
-            ))}
-          </ul>
+
+        {isOpen && (
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            disabled={entries.length === 0}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-high disabled:opacity-50"
+          >
+            {copyStatus === 'copied' ? (
+              <Check size={15} weight="bold" aria-hidden="true" />
+            ) : (
+              <Copy size={15} weight="bold" aria-hidden="true" />
+            )}
+            <span>
+              {copyStatus === 'copied'
+                ? 'Copied'
+                : copyStatus === 'failed'
+                  ? 'Copy failed'
+                  : 'Copy log'}
+            </span>
+          </button>
         )}
       </div>
+
+      {isOpen && (
+        <div
+          ref={scrollRef}
+          className="max-h-72 overflow-y-auto border-t border-subtle-outline bg-bg p-4 font-mono text-xs leading-relaxed text-ink rounded-b-[20px]"
+        >
+          {entries.length === 0 ? (
+            <p className="text-muted">No events yet.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {entries.map((entry) => (
+                <li
+                  key={entry.id}
+                  className={
+                    entry.level === 'error'
+                      ? 'break-words text-error'
+                      : entry.level === 'warn'
+                        ? 'break-words font-semibold text-ink'
+                        : 'break-words text-ink'
+                  }
+                >
+                  <span className="tabular-nums text-muted">[{entry.timestamp}]</span>{' '}
+                  <span>{entry.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }

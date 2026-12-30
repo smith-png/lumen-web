@@ -1,1 +1,125 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-bg: var(--lumen-bg);
+  --color-surface-low: var(--lumen-surface-low);
+  --color-surface: var(--lumen-surface);
+  --color-surface-high: var(--lumen-surface-high);
+  --color-surface-highest: var(--lumen-surface-highest);
+  --color-ink: var(--lumen-text);
+  --color-muted: var(--lumen-muted);
+  --color-outline: var(--lumen-outline);
+  --color-subtle-outline: var(--lumen-subtle-outline);
+  --color-error: var(--lumen-error);
+  --color-error-container: var(--lumen-error-container);
+  --color-accent: var(--lumen-accent);
+  --color-accent-container: var(--lumen-accent-container);
+  --color-on-accent: var(--lumen-on-accent);
+  --color-qr-bg: #FFFFFF;
+
+  --font-brand: "Syne", sans-serif;
+  --font-heading: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+}
+
+:root {
+  --lumen-bg: #FFFFFF;
+  --lumen-surface-low: #F4F4F5;
+  --lumen-surface: #EEEEF0;
+  --lumen-surface-high: #E7E7EA;
+  --lumen-surface-highest: #E0E0E4;
+  --lumen-text: #171615;
+  --lumen-muted: #55555B;
+  --lumen-outline: #C4C4C9;
+  --lumen-subtle-outline: #E2E2E6;
+  --lumen-error: #A93828;
+  --lumen-error-container: #F2DCD7;
+  --lumen-accent: #8A6BDB;
+  --lumen-accent-container: #E0D8F2;
+  --lumen-on-accent: #171615;
+}
+
+.dark {
+  --lumen-bg: #000000;
+  --lumen-surface-low: #0A0A0A;
+  --lumen-surface: #101010;
+  --lumen-surface-high: #181818;
+  --lumen-surface-highest: #202020;
+  --lumen-text: #F6EDE3;
+  --lumen-muted: #C7BCB0;
+  --lumen-outline: #333333;
+  --lumen-subtle-outline: #222222;
+  --lumen-error: #E37464;
+  --lumen-error-container: #381E1A;
+  --lumen-accent: #8A6BDB;
+  --lumen-accent-container: #261F3D;
+  --lumen-on-accent: #171615;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--lumen-bg);
+    color: var(--lumen-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  :where(h1, h2, h3, h4) {
+    font-family: var(--font-heading);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [tabindex] {
+    outline: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--lumen-accent);
+    outline-offset: 2px;
+  }
+}
+
+.safe-x {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.lumen-scrim {
+  background-color: rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { ArrowCounterClockwise, WarningCircle } from '@phosphor-icons/react';
 
 interface Props {
   children: ReactNode;
@@ -29,17 +30,23 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <main className="mx-auto max-w-2xl p-6 font-sans text-neutral-900">
-          <h1 className="mb-2 text-xl font-semibold">Lumen Web - Transfer Test</h1>
-          <div className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-            <p className="mb-2 font-medium">The app hit an unexpected error.</p>
-            <p className="mb-4">{this.state.message}</p>
+        <main className="safe-x mx-auto max-w-2xl py-8 font-sans text-ink">
+          <p className="mb-4 font-brand text-[26px] font-medium leading-none text-ink">
+            lumen
+          </p>
+          <div className="rounded-[20px] border border-error bg-error-container p-5 text-sm text-error">
+            <div className="mb-2 flex items-center gap-2 font-heading text-base font-semibold">
+              <WarningCircle size={20} weight="bold" aria-hidden="true" />
+              <span>The app hit an unexpected error.</span>
+            </div>
+            <p className="mb-4 text-ink">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded border border-red-700 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-outline bg-bg px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
             >
-              Reload page
+              <ArrowCounterClockwise size={18} weight="bold" aria-hidden="true" />
+              <span>Reload page</span>
             </button>
           </div>
         </main>

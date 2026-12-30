@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowCounterClockwise,
+  ArrowLeft,
+  Broadcast,
+  CaretRight,
+  Check,
+  Copy,
+  GameController,
+  GearSix,
+  PlugsConnected,
+  Timer,
+  WarningCircle,
+  X,
+} from '@phosphor-icons/react';
 import { DiagnosticsPanel } from './components/DiagnosticsPanel';
+import { LumenEmblem } from './components/LumenEmblem';
 import { QrCode } from './components/QrCode';
+import { SettingsSheet } from './components/SettingsSheet';
 import { TransferPanel } from './components/TransferPanel';
 import { FileTransferController, type TransferItem } from './lib/fileTransfer';
 import {
@@ -22,8 +38,35 @@ import {
   type SessionPhase,
   type SessionRole,
 } from './lib/webrtcSession';
+import { useThemePreferences } from './theme/useThemePreferences';
 
-type ScreenMode = 'home' | 'session';
+type AppRoute = 'home' | 'share' | 'timers' | 'games';
+type ShareScreenMode = 'home' | 'session';
+
+function parseRouteFromHash(hash: string): AppRoute {
+  const cleaned = hash.replace(/^#\/?/, '').toLowerCase().split('?')[0];
+  if (cleaned === 'share') return 'share';
+  if (cleaned === 'timers') return 'timers';
+  if (cleaned === 'games') return 'games';
+  return 'home';
+}
+
+function routeToHash(route: AppRoute): string {
+  return route === 'home' ? '#/' : `#/${route}`;
+}
+
+function routeTitle(route: AppRoute): string {
+  switch (route) {
+    case 'home':
+      return 'Lumen';
+    case 'share':
+      return 'Nearby Share';
+    case 'timers':
+      return 'Timers';
+    case 'games':
+      return 'Games';
+  }
+}
 
 async function copyToClipboard(text: string): Promise<boolean> {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -52,8 +95,16 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 export default function App() {
   const envStatus = useMemo(() => getSupabaseEnvStatus(), []);
+  const { theme, setTheme } = useThemePreferences();
 
-  const [screen, setScreen] = useState<ScreenMode>('home');
+  const [route, setRoute] = useState<AppRoute>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('code')) return 'share';
+    return parseRouteFromHash(window.location.hash);
+  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const [shareScreen, setShareScreen] = useState<ShareScreenMode>('home');
   const [role, setRole] = useState<SessionRole | null>(null);
   const [code, setCode] = useState('');
   const [joinInput, setJoinInput] = useState('');
@@ -74,6 +125,22 @@ export default function App() {
   const sessionRef = useRef<WebRTCSession | null>(null);
   const transferRef = useRef<FileTransferController | null>(null);
   const autoJoinedRef = useRef(false);
+
+  const navigate = useCallback((nextRoute: AppRoute) => {
+    const targetHash = routeToHash(nextRoute);
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setRoute(nextRoute);
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(parseRouteFromHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const appendLog = useCallback((level: LogLevel, message: string) => {
     const entry: LogEntry = {
@@ -117,7 +184,7 @@ export default function App() {
     (targetCode: string, targetRole: SessionRole) => {
       teardownActive();
 
-      setScreen('session');
+      setShareScreen('session');
       setRole(targetRole);
       setCode(targetCode);
       setPhase('subscribing');
@@ -168,6 +235,17 @@ export default function App() {
     const rawCode = params.get('code');
     if (!rawCode) return;
 
+    try {
+      const url = new URL(window.location.href);
+      if (parseRouteFromHash(url.hash) !== 'share') {
+        url.hash = '#/share';
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch {
+      // Ignore history API issues
+    }
+    setRoute('share');
+
     const normalized = normalizeCode(rawCode);
     if (!isValidCode(normalized)) {
       setJoinInput(rawCode);
@@ -213,6 +291,7 @@ export default function App() {
     clearUrlCode();
     const newCode = generateCode();
     startSession(newCode, 'creator');
+    navigate('share');
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
@@ -224,12 +303,13 @@ export default function App() {
     }
     setJoinError(null);
     startSession(normalized, 'joiner');
+    navigate('share');
   };
 
   const handleBackToStart = () => {
     teardownActive();
     clearUrlCode();
-    setScreen('home');
+    setShareScreen('home');
     setRole(null);
     setCode('');
     setPhaseMessage('');
@@ -263,249 +343,566 @@ export default function App() {
 
   const joinLink = useMemo(() => (code ? buildJoinLink(code) : ''), [code]);
 
+  const isShareActive =
+    shareScreen === 'session' &&
+    (phase === 'subscribing' ||
+      phase === 'waiting-for-peer' ||
+      phase === 'connecting' ||
+      phase === 'connected');
+
+  const activeTransferCount = transfers.filter(
+    (t) =>
+      t.status === 'queued' ||
+      t.status === 'sending' ||
+      t.status === 'waiting-ack' ||
+      t.status === 'receiving',
+  ).length;
+
   const showPairingView =
-    screen === 'session' &&
+    shareScreen === 'session' &&
     (phase === 'subscribing' || phase === 'waiting-for-peer' || phase === 'connecting');
 
   const showErrorView =
-    screen === 'session' && (phase === 'failed' || phase === 'busy');
+    shareScreen === 'session' && (phase === 'failed' || phase === 'busy');
 
   const showTransferView =
-    screen === 'session' && (phase === 'connected' || phase === 'disconnected');
+    shareScreen === 'session' && (phase === 'connected' || phase === 'disconnected');
 
   return (
-    <div className="min-h-screen bg-neutral-100 text-neutral-900">
-      <main className="mx-auto max-w-2xl px-4 py-8">
-        <header className="mb-6 border-b border-neutral-300 pb-4">
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-900">
-            Lumen Web - Transfer Test
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Direct WebRTC file transfer check (STUN only, no TURN).
-          </p>
-        </header>
-
-        {!envStatus.configured && (
-          <section className="mb-6 rounded border border-red-300 bg-red-50 p-4 text-sm text-red-900">
-            <h2 className="font-semibold">Missing Supabase configuration</h2>
-            <p className="mt-1">
-              Required environment variable{envStatus.missing.length > 1 ? 's' : ''} not set:{' '}
-              <span className="font-mono font-medium">{envStatus.missing.join(', ')}</span>.
-            </p>
-            <p className="mt-2 text-xs text-red-800">
-              Add them to <span className="font-mono">.env.local</span> (see{' '}
-              <span className="font-mono">.env.example</span>) or your Vercel project environment
-              variables, then rebuild or reload.
-            </p>
-          </section>
-        )}
-
-        {screen === 'home' && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <section className="flex flex-col justify-between rounded border border-neutral-300 bg-white p-5">
-              <div>
-                <h2 className="text-base font-semibold">Create code</h2>
-                <p className="mt-1 text-sm text-neutral-600">
-                  Generate a 6-character code, QR code, and shareable link for the other device.
-                </p>
-              </div>
+    <div className="flex min-h-dvh flex-col bg-bg text-ink">
+      <header className="safe-top sticky top-0 z-30 shrink-0 border-b border-subtle-outline bg-bg">
+        <div className="safe-x mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-3">
+          {route === 'home' ? (
+            <div className="flex min-w-0 items-center gap-3">
+              <LumenEmblem />
+              <span className="font-brand text-[24px] font-medium leading-none text-ink whitespace-nowrap sm:text-[26px]">
+                lumen
+              </span>
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
-                disabled={!envStatus.configured}
-                onClick={handleCreate}
-                className="mt-5 w-full rounded border border-neutral-900 bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => navigate('home')}
+                aria-label="Back to Home"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[12px] border border-subtle-outline bg-surface-low text-ink transition-colors hover:bg-surface"
               >
-                Create code
+                <ArrowLeft size={20} weight="bold" aria-hidden="true" />
               </button>
-            </section>
+              <h1 className="truncate font-heading text-base font-bold text-ink">
+                {routeTitle(route)}
+              </h1>
+            </div>
+          )}
 
-            <section className="flex flex-col justify-between rounded border border-neutral-300 bg-white p-5">
-              <form onSubmit={handleJoinSubmit} className="flex h-full flex-col justify-between">
-                <div>
-                  <h2 className="text-base font-semibold">Join with code</h2>
-                  <p className="mt-1 text-sm text-neutral-600">
-                    Enter the 6-character code shown on the other device.
-                  </p>
-                  <label htmlFor="join-code-input" className="sr-only">
-                    Pairing code
-                  </label>
-                  <input
-                    id="join-code-input"
-                    type="text"
-                    value={joinInput}
-                    onChange={(e) => {
-                      setJoinInput(e.target.value.toUpperCase());
-                      if (joinError) setJoinError(null);
-                    }}
-                    placeholder="e.g. K7M2P9"
-                    maxLength={6}
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className="mt-3 w-full rounded border border-neutral-300 px-3 py-2 font-mono text-base tracking-widest uppercase focus:border-neutral-900 focus:outline-none"
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open appearance settings"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[12px] border border-subtle-outline bg-surface-low text-ink transition-colors hover:bg-surface"
+          >
+            <GearSix size={20} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <main className="safe-x safe-bottom mx-auto flex w-full max-w-[1100px] flex-1 flex-col py-6">
+        <div className="my-auto w-full">
+          {isShareActive && route !== 'share' && (
+            <div className="mb-5">
+              <button
+                type="button"
+                onClick={() => navigate('share')}
+                className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[16px] border border-outline bg-accent-container px-4 py-2.5 text-left text-ink transition-opacity hover:opacity-90"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Broadcast
+                    size={18}
+                    weight="bold"
+                    className="shrink-0 text-ink"
+                    aria-hidden="true"
                   />
-                  {joinError && <p className="mt-1.5 text-xs text-red-700">{joinError}</p>}
-                </div>
-                <button
-                  type="submit"
-                  disabled={!envStatus.configured}
-                  className="mt-4 w-full rounded border border-neutral-900 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Join with code
-                </button>
-              </form>
-            </section>
-          </div>
-        )}
-
-        {showPairingView && (
-          <section className="rounded border border-neutral-300 bg-white p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  {role === 'creator' ? 'Share this code' : 'Joining code'}
-                </p>
-                <p className="mt-1 font-mono text-4xl font-bold tracking-[0.2em] text-neutral-900">
-                  {code}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleBackToStart}
-                className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-            </div>
-
-            {role === 'creator' && (
-              <div className="mt-5 flex flex-col items-start gap-4 border-t border-neutral-200 pt-5 sm:flex-row sm:items-center">
-                <QrCode value={joinLink} size={200} />
-                <div className="space-y-3">
-                  <p className="text-sm text-neutral-700">
-                    Scan the QR code with the second device, or open this link:
-                  </p>
-                  <p className="break-all font-mono text-xs text-neutral-600">{joinLink}</p>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyLink()}
-                    className="rounded border border-neutral-900 bg-neutral-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-neutral-800"
-                  >
-                    {copyLinkStatus === 'copied'
-                      ? 'Link copied'
-                      : copyLinkStatus === 'failed'
-                        ? 'Copy failed'
-                        : 'Copy link'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-5 rounded border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-800">
-              <span>{phaseMessage}</span>
-              {secondsLeft !== null && (
-                <span className="ml-2 font-mono text-xs text-neutral-600">
-                  ({secondsLeft}s remaining)
+                  <span className="truncate text-sm font-semibold">
+                    Sharing active
+                    <span className="ml-2 font-normal tabular-nums text-muted">
+                      · {code} ·{' '}
+                      {phase === 'connected'
+                        ? activeTransferCount > 0
+                          ? `${activeTransferCount} transferring`
+                          : 'Connected'
+                        : 'Connecting'}
+                    </span>
+                  </span>
                 </span>
+                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ink">
+                  <span>Return</span>
+                  <CaretRight size={14} weight="bold" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+          )}
+
+          {route === 'home' && (
+            <div className="space-y-4">
+              {!envStatus.configured && (
+                <section className="rounded-[20px] border border-error bg-error-container p-4 text-sm text-error">
+                  <div className="flex items-start gap-2.5">
+                    <WarningCircle
+                      size={20}
+                      weight="bold"
+                      className="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h2 className="font-heading font-semibold">Missing Supabase configuration</h2>
+                      <p className="mt-1 text-ink">
+                        Required environment variable{envStatus.missing.length > 1 ? 's' : ''} not
+                        set:{' '}
+                        <span className="font-mono font-semibold">
+                          {envStatus.missing.join(', ')}
+                        </span>
+                        .
+                      </p>
+                      <p className="mt-1.5 text-xs text-muted">
+                        Add them to <span className="font-mono">.env.local</span> (see{' '}
+                        <span className="font-mono">.env.example</span>) or your Vercel project
+                        environment variables, then rebuild or reload.
+                      </p>
+                    </div>
+                  </div>
+                </section>
               )}
-            </div>
-          </section>
-        )}
 
-        {showErrorView && (
-          <section className="rounded border border-red-300 bg-red-50 p-5 text-sm text-red-900">
-            <h2 className="text-base font-semibold">
-              {phase === 'busy' ? 'Code is busy' : 'Connection failed'}
-            </h2>
-            <p className="mt-1">{phaseMessage}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleTryAgain}
-                className="rounded border border-red-900 bg-red-900 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
-              >
-                Try again
-              </button>
-              <button
-                type="button"
-                onClick={handleBackToStart}
-                className="rounded border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-900 hover:bg-red-100"
-              >
-                Back to start
-              </button>
-            </div>
-          </section>
-        )}
+              <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-3 min-[900px]:items-stretch">
+                <section className="flex flex-col justify-between rounded-[24px] border border-subtle-outline bg-surface-low p-5 sm:p-6 min-[900px]:col-span-2">
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-accent-container text-ink">
+                        <Broadcast size={22} weight="bold" aria-hidden="true" />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('share')}
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-[12px] px-2.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
+                      >
+                        <span>Open Share</span>
+                        <CaretRight size={14} weight="bold" aria-hidden="true" />
+                      </button>
+                    </div>
 
-        {showTransferView && (
-          <div className="space-y-4">
-            <section className="rounded border border-neutral-300 bg-white p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-neutral-900">
-                    {phase === 'connected' ? 'Connected' : 'Disconnected'} · Code{' '}
-                    <span className="font-mono tracking-wider">{code}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-neutral-600">
-                    Candidate types:{' '}
-                    {candidateInfo ? (
-                      <span className="font-mono font-medium text-neutral-900">
-                        local={candidateInfo.localType}
-                        {candidateInfo.localProtocol ? ` (${candidateInfo.localProtocol})` : ''}
-                        {' · '}
-                        remote={candidateInfo.remoteType}
-                        {candidateInfo.remoteProtocol ? ` (${candidateInfo.remoteProtocol})` : ''}
-                      </span>
-                    ) : (
-                      <span>inspecting via getStats()...</span>
-                    )}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {phase === 'disconnected' && (
+                    <h1 className="mt-4 font-heading text-2xl font-bold text-ink">Nearby Share</h1>
+                    <p className="mt-1.5 max-w-lg text-sm text-muted">
+                      Send files directly between devices over WebRTC without cloud storage.
+                    </p>
+                  </div>
+
+                  <div className="mt-6 space-y-4">
                     <button
                       type="button"
-                      onClick={handleTryAgain}
-                      className="rounded border border-neutral-900 bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
+                      disabled={!envStatus.configured}
+                      onClick={handleCreate}
+                      className="min-h-[44px] w-full rounded-[12px] bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Try again
+                      Create code
                     </button>
-                  )}
+
+                    <form onSubmit={handleJoinSubmit} className="space-y-2">
+                      <label htmlFor="home-join-code-input" className="block text-xs font-semibold text-muted">
+                        Or join with a 6-character code
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          id="home-join-code-input"
+                          type="text"
+                          value={joinInput}
+                          onChange={(e) => {
+                            setJoinInput(e.target.value.toUpperCase());
+                            if (joinError) setJoinError(null);
+                          }}
+                          placeholder="K7M2P9"
+                          maxLength={6}
+                          autoCapitalize="characters"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="min-h-[44px] min-w-[140px] flex-1 rounded-[12px] border border-outline bg-bg px-3.5 py-2 font-mono text-base tracking-widest uppercase tabular-nums text-ink placeholder:text-muted focus:border-accent"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!envStatus.configured}
+                          className="min-h-[44px] shrink-0 rounded-[12px] border border-outline bg-surface px-5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Join
+                        </button>
+                      </div>
+                      {joinError && <p className="text-xs text-error">{joinError}</p>}
+                    </form>
+                  </div>
+                </section>
+
+                <div className="grid grid-cols-2 gap-3 min-[900px]:col-span-1 min-[900px]:grid-cols-1 min-[900px]:gap-4">
                   <button
                     type="button"
-                    onClick={handleBackToStart}
-                    className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-50"
+                    onClick={() => navigate('timers')}
+                    className="flex min-h-[124px] flex-col justify-between rounded-[24px] border border-subtle-outline bg-surface-low p-4 text-left transition-colors hover:border-outline hover:bg-surface sm:p-5"
                   >
-                    {phase === 'connected' ? 'Disconnect' : 'Start over'}
+                    <div className="flex w-full items-start justify-between gap-2">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-surface-high text-ink">
+                        <Timer size={20} weight="bold" aria-hidden="true" />
+                      </div>
+                      <span className="text-xs font-semibold text-muted">Soon</span>
+                    </div>
+                    <div className="mt-4">
+                      <h2 className="font-heading text-base font-bold text-ink">Timers</h2>
+                      <p className="mt-0.5 text-xs text-muted">Countdowns and intervals.</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('games')}
+                    className="flex min-h-[124px] flex-col justify-between rounded-[24px] border border-subtle-outline bg-surface-low p-4 text-left transition-colors hover:border-outline hover:bg-surface sm:p-5"
+                  >
+                    <div className="flex w-full items-start justify-between gap-2">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-surface-high text-ink">
+                        <GameController size={20} weight="bold" aria-hidden="true" />
+                      </div>
+                      <span className="text-xs font-semibold text-muted">Soon</span>
+                    </div>
+                    <div className="mt-4">
+                      <h2 className="font-heading text-base font-bold text-ink">Games</h2>
+                      <p className="mt-0.5 text-xs text-muted">Quick shared tabletop play.</p>
+                    </div>
                   </button>
                 </div>
               </div>
+            </div>
+          )}
 
-              {connectionWarning && phase === 'connected' && (
-                <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
-                  {connectionWarning}
-                </div>
-              )}
-
-              {phase === 'disconnected' && (
-                <div className="mt-3 rounded border border-red-300 bg-red-50 p-2.5 text-xs text-red-900">
-                  {phaseMessage || 'Connection closed.'} You can still save any completed files
-                  below before starting over.
-                </div>
-              )}
+          {(route === 'timers' || route === 'games') && (
+            <section className="mx-auto max-w-xl rounded-[24px] border border-subtle-outline bg-surface-low p-6 sm:p-8">
+              <div className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-surface-high text-ink">
+                {route === 'timers' ? (
+                  <Timer size={24} weight="bold" aria-hidden="true" />
+                ) : (
+                  <GameController size={24} weight="bold" aria-hidden="true" />
+                )}
+              </div>
+              <h2 className="mt-4 font-heading text-xl font-bold text-ink">
+                {route === 'timers' ? 'Timers' : 'Games'} · Coming soon
+              </h2>
+              <p className="mt-2 text-sm text-muted">
+                {route === 'timers'
+                  ? 'Timers are not built yet. Use Nearby Share to test direct device-to-device transfers in the meantime.'
+                  : 'Games are not built yet. Use Nearby Share to test direct device-to-device transfers in the meantime.'}
+              </p>
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={() => navigate('home')}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-subtle-outline bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
+                >
+                  <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+                  <span>Back to Home</span>
+                </button>
+              </div>
             </section>
+          )}
 
-            <TransferPanel
-              items={transfers}
-              disabled={phase !== 'connected'}
-              onFilesSelected={handleFilesSelected}
-              onLog={appendLog}
-            />
-          </div>
-        )}
+          {route === 'share' && (
+            <div className="space-y-5">
+              {!envStatus.configured && (
+                <section className="rounded-[20px] border border-error bg-error-container p-4 text-sm text-error">
+                  <div className="flex items-start gap-2.5">
+                    <WarningCircle
+                      size={20}
+                      weight="bold"
+                      className="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h2 className="font-heading font-semibold">Missing Supabase configuration</h2>
+                      <p className="mt-1 text-ink">
+                        Required environment variable{envStatus.missing.length > 1 ? 's' : ''} not
+                        set:{' '}
+                        <span className="font-mono font-semibold">
+                          {envStatus.missing.join(', ')}
+                        </span>
+                        .
+                      </p>
+                      <p className="mt-2 text-xs text-muted">
+                        Add them to <span className="font-mono">.env.local</span> (see{' '}
+                        <span className="font-mono">.env.example</span>) or your Vercel project
+                        environment variables, then rebuild or reload.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
 
-        <DiagnosticsPanel entries={logs} />
+              {shareScreen === 'home' && (
+                <div className="space-y-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <section className="flex flex-col justify-between rounded-[24px] border border-subtle-outline bg-surface-low p-5 sm:p-6">
+                      <div>
+                        <h2 className="font-heading text-lg font-bold text-ink">Create code</h2>
+                        <p className="mt-1.5 text-sm text-muted">
+                          Generate a 6-character code, QR code, and shareable link for the other
+                          device.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!envStatus.configured}
+                        onClick={handleCreate}
+                        className="mt-5 min-h-[44px] w-full rounded-[12px] bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Create code
+                      </button>
+                    </section>
+
+                    <section className="flex flex-col justify-between rounded-[24px] border border-subtle-outline bg-surface-low p-5 sm:p-6">
+                      <form
+                        onSubmit={handleJoinSubmit}
+                        className="flex h-full flex-col justify-between"
+                      >
+                        <div>
+                          <h2 className="font-heading text-lg font-bold text-ink">
+                            Join with code
+                          </h2>
+                          <p className="mt-1.5 text-sm text-muted">
+                            Enter the 6-character code shown on the other device.
+                          </p>
+                          <label htmlFor="join-code-input" className="sr-only">
+                            Pairing code
+                          </label>
+                          <input
+                            id="join-code-input"
+                            type="text"
+                            value={joinInput}
+                            onChange={(e) => {
+                              setJoinInput(e.target.value.toUpperCase());
+                              if (joinError) setJoinError(null);
+                            }}
+                            placeholder="e.g. K7M2P9"
+                            maxLength={6}
+                            autoCapitalize="characters"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            className="mt-3 min-h-[44px] w-full rounded-[12px] border border-outline bg-bg px-3.5 py-2 font-mono text-base tracking-widest uppercase tabular-nums text-ink placeholder:text-muted focus:border-accent"
+                          />
+                          {joinError && <p className="mt-2 text-xs text-error">{joinError}</p>}
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={!envStatus.configured}
+                          className="mt-4 min-h-[44px] w-full rounded-[12px] border border-outline bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Join with code
+                        </button>
+                      </form>
+                    </section>
+                  </div>
+
+                  <DiagnosticsPanel entries={logs} />
+                </div>
+              )}
+
+              {shareScreen === 'session' && (
+                <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-12 min-[900px]:items-start">
+                  <div className="space-y-4 min-[900px]:col-span-5">
+                    {showPairingView && (
+                      <section className="rounded-[24px] border border-subtle-outline bg-surface-low p-5 sm:p-6">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                              {role === 'creator' ? 'Share this code' : 'Joining code'}
+                            </p>
+                            <p className="mt-1 font-mono text-3xl font-bold tracking-[0.18em] tabular-nums text-ink sm:text-4xl">
+                              {code}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleBackToStart}
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
+                          >
+                            <X size={16} weight="bold" aria-hidden="true" />
+                            <span>Cancel</span>
+                          </button>
+                        </div>
+
+                        {role === 'creator' && (
+                          <div className="mt-5 flex flex-col items-start gap-4 border-t border-subtle-outline pt-5 sm:flex-row sm:items-center min-[900px]:flex-col min-[900px]:items-start">
+                            <QrCode value={joinLink} size={200} />
+                            <div className="min-w-0 w-full space-y-3">
+                              <p className="text-sm text-ink">
+                                Scan the QR code with the second device, or open this link:
+                              </p>
+                              <p className="break-all font-mono text-xs text-muted">{joinLink}</p>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyLink()}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                              >
+                                {copyLinkStatus === 'copied' ? (
+                                  <Check size={16} weight="bold" aria-hidden="true" />
+                                ) : (
+                                  <Copy size={16} weight="bold" aria-hidden="true" />
+                                )}
+                                <span>
+                                  {copyLinkStatus === 'copied'
+                                    ? 'Link copied'
+                                    : copyLinkStatus === 'failed'
+                                      ? 'Copy failed'
+                                      : 'Copy link'}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="mt-5 rounded-[16px] border border-subtle-outline bg-surface p-3.5 text-sm text-ink">
+                          <span>{phaseMessage}</span>
+                          {secondsLeft !== null && (
+                            <span className="ml-2 font-mono text-xs tabular-nums text-muted">
+                              ({secondsLeft}s remaining)
+                            </span>
+                          )}
+                        </div>
+                      </section>
+                    )}
+
+                    {showErrorView && (
+                      <section className="rounded-[24px] border border-error bg-error-container p-5 text-sm text-error sm:p-6">
+                        <div className="flex items-center gap-2">
+                          <WarningCircle size={20} weight="bold" aria-hidden="true" />
+                          <h2 className="font-heading text-base font-bold">
+                            {phase === 'busy' ? 'Code is busy' : 'Connection failed'}
+                          </h2>
+                        </div>
+                        <p className="mt-2 text-ink">{phaseMessage}</p>
+                        <div className="mt-5 flex flex-wrap gap-2.5">
+                          <button
+                            type="button"
+                            onClick={handleTryAgain}
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                          >
+                            <ArrowCounterClockwise size={16} weight="bold" aria-hidden="true" />
+                            <span>Try again</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleBackToStart}
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] border border-outline bg-bg px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface"
+                          >
+                            <span>Back to start</span>
+                          </button>
+                        </div>
+                      </section>
+                    )}
+
+                    {showTransferView && (
+                      <section className="rounded-[24px] border border-subtle-outline bg-surface-low p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 font-heading text-sm font-bold text-ink">
+                              <PlugsConnected
+                                size={18}
+                                weight="bold"
+                                className="shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {phase === 'connected' ? 'Connected' : 'Disconnected'} · Code{' '}
+                                <span className="font-mono tracking-wider tabular-nums">
+                                  {code}
+                                </span>
+                              </span>
+                            </p>
+                            <p className="mt-1.5 text-xs text-muted">
+                              Candidate types:{' '}
+                              {candidateInfo ? (
+                                <span className="font-mono font-semibold text-ink">
+                                  local={candidateInfo.localType}
+                                  {candidateInfo.localProtocol
+                                    ? ` (${candidateInfo.localProtocol})`
+                                    : ''}
+                                  {' · '}
+                                  remote={candidateInfo.remoteType}
+                                  {candidateInfo.remoteProtocol
+                                    ? ` (${candidateInfo.remoteProtocol})`
+                                    : ''}
+                                </span>
+                              ) : (
+                                <span>inspecting via getStats()...</span>
+                              )}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {phase === 'disconnected' && (
+                              <button
+                                type="button"
+                                onClick={handleTryAgain}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                              >
+                                <ArrowCounterClockwise
+                                  size={16}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Try again</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={handleBackToStart}
+                              className="inline-flex min-h-[44px] items-center rounded-[12px] border border-subtle-outline bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
+                            >
+                              {phase === 'connected' ? 'Disconnect' : 'Start over'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {connectionWarning && phase === 'connected' && (
+                          <div className="mt-3 rounded-[12px] border border-outline bg-accent-container p-3 text-xs text-ink">
+                            {connectionWarning}
+                          </div>
+                        )}
+
+                        {phase === 'disconnected' && (
+                          <div className="mt-3 rounded-[12px] border border-error bg-error-container p-3 text-xs text-error">
+                            {phaseMessage || 'Connection closed.'}{' '}
+                            <span className="text-ink">
+                              You can still save any completed files below before starting over.
+                            </span>
+                          </div>
+                        )}
+                      </section>
+                    )}
+                  </div>
+
+                  <div className="space-y-4 min-[900px]:col-span-7">
+                    <TransferPanel
+                      items={transfers}
+                      disabled={phase !== 'connected'}
+                      onFilesSelected={handleFilesSelected}
+                      onLog={appendLog}
+                    />
+                    <DiagnosticsPanel entries={logs} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </main>
+
+      <SettingsSheet
+        open={settingsOpen}
+        theme={theme}
+        onThemeChange={setTheme}
+        onClose={() => setSettingsOpen(false)}
+      />
     </div>
   );
 }

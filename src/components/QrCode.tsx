@@ -22,6 +22,10 @@ export function QrCode({ value, size = 200 }: QrCodeProps) {
         width: size,
         margin: 2,
         errorCorrectionLevel: 'M',
+        color: {
+          dark: '#171615',
+          light: '#FFFFFF',
+        },
       },
       (err) => {
         if (cancelled) return;
@@ -40,7 +44,7 @@ export function QrCode({ value, size = 200 }: QrCodeProps) {
 
   if (error) {
     return (
-      <div className="flex h-[200px] w-[200px] items-center justify-center border border-neutral-300 bg-neutral-50 p-3 text-center text-xs text-neutral-600">
+      <div className="flex h-[200px] w-[200px] items-center justify-center rounded-[16px] border border-subtle-outline bg-surface p-3 text-center text-xs text-muted">
         {error}
       </div>
     );
@@ -52,7 +56,7 @@ export function QrCode({ value, size = 200 }: QrCodeProps) {
       width={size}
       height={size}
       aria-label={`QR code for pairing link ${value}`}
-      className="block border border-neutral-300 bg-white"
+      className="block rounded-[16px] border border-subtle-outline bg-qr-bg"
     />
   );
 }
