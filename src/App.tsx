@@ -32,25 +32,45 @@ function LinkLog() {
   const [links, setLinks] = useState<RoomLink[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pass, setPass] = useState(() => {
+    try { return localStorage.getItem('lumen-log-pass') ?? ''; } catch { return ''; }
+  });
+  const [draft, setDraft] = useState('');
+
+  const unlock = (value: string) => {
+    try { localStorage.setItem('lumen-log-pass', value); } catch { /* storage blocked */ }
+    setFailed(false);
+    setLinks(null);
+    setDraft('');
+    setPass(value);
+  };
 
   useEffect(() => {
+    if (!pass) return;
+    let live = true;
     const load = async () => {
       try {
-        const response = await fetch(
-          `${SUPABASE_URL}/rest/v1/watch_links?select=id,code,created_at&order=created_at.desc&limit=200`,
-          { headers: { apikey: SUPABASE_KEY } },
-        );
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_watch_links`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pass }),
+        });
         if (!response.ok) throw new Error(String(response.status));
-        setLinks(await response.json());
+        const data: RoomLink[] = await response.json();
+        if (!live) return;
+        setLinks(data);
         setFailed(false);
       } catch {
-        setFailed(true);
+        if (live) setFailed(true);
       }
     };
     void load();
     const timer = window.setInterval(() => void load(), 15000);
-    return () => window.clearInterval(timer);
-  }, []);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [pass]);
 
   const copy = async () => {
     const text = (links ?? []).map((l) => `[${stamp(l.created_at)}] ${link(l.code)}`).join('\n');
@@ -73,7 +93,7 @@ function LinkLog() {
         <button
           type="button"
           onClick={() => void copy()}
-          disabled={!links?.length}
+          disabled={!pass || !links?.length}
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold disabled:opacity-50"
         >
           {copied ? <Check size={15} weight="bold" /> : <Copy size={15} weight="bold" />}
@@ -81,11 +101,32 @@ function LinkLog() {
         </button>
       </div>
       <div className="max-h-96 overflow-y-auto rounded-b-[20px] border-t border-subtle-outline bg-bg p-4 font-mono text-xs leading-relaxed">
-        {failed && <p className="text-error">Could not load the log. Trying again.</p>}
-        {!failed && links === null && <p className="text-muted">Loading…</p>}
-        {links?.length === 0 && <p className="text-muted">No links yet.</p>}
+        {!pass && (
+          <form
+            className="flex gap-2 font-sans"
+            onSubmit={(e) => { e.preventDefault(); if (draft) unlock(draft); }}
+          >
+            <input
+              type="password"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Passcode"
+              aria-label="Log passcode"
+              className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm"
+            />
+            <button type="submit" className="min-h-[44px] rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold">
+              Unlock
+            </button>
+          </form>
+        )}
+        {pass && failed && <p className="text-error">Wrong passcode, or the log could not load.</p>}
+        {pass && !failed && links === null && <p className="text-muted">Loading…</p>}
+        {pass && (
+          <button type="button" onClick={() => unlock('')} className="mb-2 font-sans text-accent">Lock log</button>
+        )}
+        {pass && links?.length === 0 && <p className="text-muted">No links yet.</p>}
         <ul className="space-y-1.5">
-          {links?.map((l) => (
+          {pass && links?.map((l) => (
             <li key={l.id} className="break-all">
               <span className="tabular-nums text-muted">[{stamp(l.created_at)}]</span>{' '}
               <a href={link(l.code)} className="hover:text-accent">{link(l.code)}</a>
@@ -99,18 +140,18 @@ function LinkLog() {
 
 export default function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 bg-bg px-5 py-10 font-sans text-ink">
-      <header className="flex items-center gap-3">
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 bg-bg lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:items-start lg:gap-x-10 px-5 py-10 font-sans text-ink">
+      <header className="flex items-center gap-3 lg:col-span-2">
         <LumenEmblem />
         <span className="font-brand text-2xl lowercase">lumen</span>
       </header>
-      <div>
+      <div className="lg:col-span-2">
         <h1 className="font-heading text-3xl font-bold">Watch together</h1>
         <p className="mt-2 text-muted">Watch the same video in sync with friends, using Lumen on Android.</p>
       </div>
-      <ol className="space-y-3">
+      <ol className="space-y-2">
         {STEPS.map(([title, text], index) => (
-          <li key={title} className="flex gap-3 rounded-[16px] border border-subtle-outline bg-surface-low p-4">
+          <li key={title} className="flex gap-3 rounded-[16px] border border-subtle-outline bg-surface-low px-4 py-3">
             <span className="font-mono text-sm text-accent">{index + 1}</span>
             <div>
               <h3 className="font-heading font-semibold">{title}</h3>
