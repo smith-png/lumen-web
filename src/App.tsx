@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy } from '@phosphor-icons/react';
+import { Check, Copy, Lock } from '@phosphor-icons/react';
 import { LumenEmblem } from './components/LumenEmblem';
 
 // The Lumen app's project. A publishable key is safe to ship in a page.
@@ -14,7 +14,7 @@ interface RoomLink {
 
 const STEPS = [
   ['Start', 'Long-press a video in Lumen and choose Watch together, or use the button in the player.'],
-  ['Share', 'Lumen makes a 6-character code and a link to this site, and records it in the log below.'],
+  ['Share', 'Lumen makes a 6-character code and a link to this site, and records it in the room link log.'],
   ['Open', 'On Android the link opens Lumen directly. Otherwise a page here offers Open in Lumen or the download.'],
   ['Match', 'Lumen looks for the same video on your device. Each person plays their own copy.'],
   ['Watch', 'Play, pause, seek, chat and reactions travel through Supabase. The video is never uploaded.'],
@@ -84,12 +84,23 @@ function LinkLog() {
   };
 
   return (
-    <section className="rounded-[20px] border border-subtle-outline bg-surface-low">
+    <section className="flex min-h-[60vh] flex-col rounded-[20px] border border-subtle-outline bg-surface-low">
       <div className="flex items-center justify-between gap-2 px-4 py-2">
         <h2 className="font-heading text-sm font-semibold">
           Room link log
           <span className="font-sans text-xs font-medium tabular-nums text-muted"> · {links?.length ?? 0}</span>
         </h2>
+        <div className="flex gap-2">
+        {pass && (
+          <button
+            type="button"
+            onClick={() => unlock('')}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold"
+          >
+            <Lock size={15} weight="bold" />
+            Lock
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void copy()}
@@ -99,8 +110,9 @@ function LinkLog() {
           {copied ? <Check size={15} weight="bold" /> : <Copy size={15} weight="bold" />}
           {copied ? 'Copied' : 'Copy log'}
         </button>
+        </div>
       </div>
-      <div className="max-h-96 overflow-y-auto rounded-b-[20px] border-t border-subtle-outline bg-bg p-4 font-mono text-xs leading-relaxed">
+      <div className="h-0 flex-1 overflow-y-auto rounded-b-[20px] border-t border-subtle-outline bg-bg p-4 font-mono text-xs leading-relaxed">
         {!pass && (
           <form
             className="flex gap-2 font-sans"
@@ -121,9 +133,6 @@ function LinkLog() {
         )}
         {pass && failed && <p className="text-error">Wrong passcode, or the log could not load.</p>}
         {pass && !failed && links === null && <p className="text-muted">Loading…</p>}
-        {pass && (
-          <button type="button" onClick={() => unlock('')} className="mb-2 font-sans text-accent">Lock log</button>
-        )}
         {pass && links?.length === 0 && <p className="text-muted">No links yet.</p>}
         <ul className="space-y-1.5">
           {pass && links?.map((l) => (
@@ -140,7 +149,7 @@ function LinkLog() {
 
 export default function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 bg-bg lg:grid lg:max-w-5xl lg:grid-cols-2 lg:content-center lg:items-start lg:gap-x-10 px-5 py-10 font-sans text-ink">
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 bg-bg lg:grid lg:max-w-6xl lg:grid-cols-[2fr_3fr] lg:content-start lg:items-stretch lg:gap-x-6 px-5 py-10 font-sans text-ink">
       <header className="flex items-center gap-3 lg:col-span-2">
         <LumenEmblem />
         <span className="font-brand text-2xl lowercase">lumen</span>
@@ -149,9 +158,9 @@ export default function App() {
         <h1 className="font-heading text-3xl font-bold">Watch together</h1>
         <p className="mt-2 text-muted">Watch the same video in sync with friends, using Lumen on Android.</p>
       </div>
-      <ol className="space-y-2">
+      <ol className="divide-y divide-subtle-outline rounded-[20px] border border-subtle-outline bg-surface-low">
         {STEPS.map(([title, text], index) => (
-          <li key={title} className="flex gap-3 rounded-[16px] border border-subtle-outline bg-surface-low px-4 py-3">
+          <li key={title} className="flex gap-3 px-4 py-3">
             <span className="font-mono text-sm text-accent">{index + 1}</span>
             <div>
               <h3 className="font-heading font-semibold">{title}</h3>
