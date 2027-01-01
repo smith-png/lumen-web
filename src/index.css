@@ -6,7 +6,6 @@
   --color-surface-low: var(--lumen-surface-low);
   --color-surface: var(--lumen-surface);
   --color-surface-high: var(--lumen-surface-high);
-  --color-surface-highest: var(--lumen-surface-highest);
   --color-ink: var(--lumen-text);
   --color-muted: var(--lumen-muted);
   --color-outline: var(--lumen-outline);
@@ -16,7 +15,6 @@
   --color-accent: var(--lumen-accent);
   --color-accent-container: var(--lumen-accent-container);
   --color-on-accent: var(--lumen-on-accent);
-  --color-qr-bg: #FFFFFF;
 
   --font-brand: "Syne", sans-serif;
   --font-heading: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -33,7 +31,6 @@
   --lumen-surface-low: #F4F4F5;
   --lumen-surface: #EEEEF0;
   --lumen-surface-high: #E7E7EA;
-  --lumen-surface-highest: #E0E0E4;
   --lumen-text: #171615;
   --lumen-muted: #55555B;
   --lumen-outline: #C4C4C9;
@@ -50,7 +47,6 @@
   --lumen-surface-low: #0A0A0A;
   --lumen-surface: #101010;
   --lumen-surface-high: #181818;
-  --lumen-surface-highest: #202020;
   --lumen-text: #F6EDE3;
   --lumen-muted: #C7BCB0;
   --lumen-outline: #333333;
@@ -99,18 +95,6 @@
 .safe-x {
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-}
-
-.safe-top {
-  padding-top: env(safe-area-inset-top);
-}
-
-.safe-bottom {
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
-}
-
-.lumen-scrim {
-  background-color: rgba(0, 0, 0, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {
