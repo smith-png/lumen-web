@@ -1,17 +1,62 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
-import { ArrowClockwise, CheckCircle, Eye, EyeSlash, Lock, Warning } from '@phosphor-icons/react';
+import {
+  ArrowClockwise,
+  ChatCircle,
+  CheckCircle,
+  Eye,
+  EyeSlash,
+  Lock,
+  PaperPlaneRight,
+  Users,
+  Warning,
+  X,
+} from '@phosphor-icons/react';
 import { LumenEmblem } from '../components/LumenEmblem';
 
 const SUPABASE_URL = 'https://phlxguksbibwshimslhi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_UM-ZiO8TOcNuJ2uG2SSZLQ_xxrntm-Q';
 const PASS_STORAGE_KEY = 'lumen-watch-pass';
+const NAME_STORAGE_KEY = 'lumen-watch-name';
 const JOIN_TIMEOUT_MS = 8000;
 const BEAT_INTERVAL_MS = 15000;
+const BEAT_EXPIRY_MS = 60000;
 const ONE_MIB = 1024 * 1024;
 const GUEST_JOINED_SENTINEL = 9999999999999;
+const MAX_NAME_LEN = 40;
+const MAX_CHAT_LEN = 300;
+const MAX_CHAT_HISTORY = 100;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+type ReactionKind = 'like' | 'love' | 'laugh' | 'wow' | 'sad' | 'thanks';
+
+const REACTIONS: ReadonlyArray<{ kind: ReactionKind; emoji: string; label: string }> = [
+  { kind: 'like', emoji: '👍', label: 'Like' },
+  { kind: 'love', emoji: '❤️', label: 'Love' },
+  { kind: 'laugh', emoji: '😂', label: 'Laugh' },
+  { kind: 'wow', emoji: '😮', label: 'Wow' },
+  { kind: 'sad', emoji: '😢', label: 'Sad' },
+  { kind: 'thanks', emoji: '🙏', label: 'Thanks' },
+];
+
+const REACTION_EMOJI: Record<ReactionKind, string> = {
+  like: '👍',
+  love: '❤️',
+  laugh: '😂',
+  wow: '😮',
+  sad: '😢',
+  thanks: '🙏',
+};
+
+const REACTION_POSITION_CLASSES = [
+  'right-4',
+  'right-12',
+  'right-20',
+  'right-8',
+  'right-16',
+];
 
 interface RoomStatePayload {
   from?: string;
@@ -27,9 +72,47 @@ interface RoomStatePayload {
   speed?: number;
 }
 
+interface BeatPayload {
+  from?: string;
+  name?: string;
+  joined?: number;
+}
+
+interface ChatPayload {
+  from?: string;
+  name?: string;
+  text?: string;
+}
+
+interface ReactPayload {
+  from?: string;
+  kind?: string;
+}
+
 interface EndOrKickPayload {
   from?: string;
   target?: string;
+}
+
+interface PersonEntry {
+  id: string;
+  name: string;
+  joined: number;
+  lastBeatAt: number;
+}
+
+interface ChatMessage {
+  id: string;
+  from: string;
+  name: string;
+  text: string;
+}
+
+interface FloatingReaction {
+  id: number;
+  emoji: string;
+  posClass: string;
+  phase: 'enter' | 'float' | 'fade';
 }
 
 type RoomJoinStatus = 'idle' | 'joining' | 'connected' | 'not_found' | 'ended';
@@ -48,6 +131,11 @@ function randomUuid(): string {
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
+}
+
+function normalizeGuestName(raw: string | undefined | null): string {
+  const trimmed = (raw ?? '').trim().slice(0, MAX_NAME_LEN);
+  return trimmed || 'Web guest';
 }
 
 function formatDurationHms(ms: number | null | undefined): string {
@@ -87,6 +175,13 @@ export function WatchPage() {
       return '';
     }
   });
+  const [guestNameInput, setGuestNameInput] = useState(() => {
+    try {
+      return localStorage.getItem(NAME_STORAGE_KEY) ?? 'Web guest';
+    } catch {
+      return 'Web guest';
+    }
+  });
 
   const [draft, setDraft] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -96,6 +191,7 @@ export function WatchPage() {
   const [attempt, setAttempt] = useState(0);
   const [roomStatus, setRoomStatus] = useState<RoomJoinStatus>('idle');
   const [hostState, setHostState] = useState<RoomStatePayload | null>(null);
+  const [hostId, setHostId] = useState<string | null>(null);
   const [endedReason, setEndedReason] = useState<string | null>(null);
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -105,23 +201,39 @@ export function WatchPage() {
   const [hashChangeNotice, setHashChangeNotice] = useState(false);
   const [following, setFollowing] = useState(false);
 
+  const [people, setPeople] = useState<PersonEntry[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatOpen, setChatOpen] = useState(true);
+  const [previewMessage, setPreviewMessage] = useState<ChatMessage | null>(null);
+  const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+
   const myIdRef = useRef<string>(randomUuid());
   const channelRef = useRef<RealtimeChannel | null>(null);
   const isSubscribedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const videoUrlRef = useRef<string | null>(null);
   const videoFileRef = useRef<File | null>(null);
   const pickedForHostHashRef = useRef<string | null>(null);
   const followingRef = useRef(false);
+  const chatOpenRef = useRef(true);
+  const guestNameRef = useRef('Web guest');
 
   const lastEpochRef = useRef<number>(-Infinity);
   const hostIdRef = useRef<string | null>(null);
   const hostOnlyRef = useRef<boolean>(false);
   const latestSyncStateRef = useRef<RoomStatePayload | null>(null);
   const hashRequestIdRef = useRef(0);
+  const previewTimerRef = useRef<number | null>(null);
+  const reactionIdRef = useRef(0);
+  const reactionSlotRef = useRef(0);
+  const reactionTimersRef = useRef<number[]>([]);
 
   followingRef.current = following;
   videoFileRef.current = videoFile;
+  chatOpenRef.current = chatOpen;
+  guestNameRef.current = normalizeGuestName(guestNameInput);
 
   const openInLumenHref = `intent://lumen-web-zeta.vercel.app/watch/?room=${code}#Intent;scheme=https;package=com.aistudio.lumen.xkrqmp;end`;
 
@@ -139,27 +251,118 @@ export function WatchPage() {
     pickedForHostHashRef.current = null;
   }, []);
 
+  const clearRoomSocialState = useCallback(() => {
+    setPeople([]);
+    setMessages([]);
+    setChatInput('');
+    setPreviewMessage(null);
+    setFloatingReactions([]);
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    for (const tid of reactionTimersRef.current) {
+      window.clearTimeout(tid);
+    }
+    reactionTimersRef.current = [];
+  }, []);
+
   useEffect(() => {
     return () => {
       if (videoUrlRef.current) {
         URL.revokeObjectURL(videoUrlRef.current);
         videoUrlRef.current = null;
       }
+      if (previewTimerRef.current !== null) {
+        window.clearTimeout(previewTimerRef.current);
+      }
+      for (const tid of reactionTimersRef.current) {
+        window.clearTimeout(tid);
+      }
     };
   }, []);
 
-  const sendBeat = useCallback((channel: RealtimeChannel | null) => {
-    if (!channel || !isSubscribedRef.current) return;
-    void channel.send({
-      type: 'broadcast',
-      event: 'beat',
-      payload: {
-        from: myIdRef.current,
-        name: 'Web guest',
-        joined: GUEST_JOINED_SENTINEL,
-      },
+  const upsertPerson = useCallback((id: string, name: string, joined: number) => {
+    const now = Date.now();
+    setPeople((prev) => {
+      const existing = prev.find((p) => p.id === id);
+      const nextEntry: PersonEntry = {
+        id,
+        name,
+        joined,
+        lastBeatAt: now,
+      };
+      const updated = existing
+        ? prev.map((p) => (p.id === id ? nextEntry : p))
+        : [...prev, nextEntry];
+      return [...updated].sort((a, b) => a.joined - b.joined);
     });
   }, []);
+
+  const removePerson = useCallback((id: string) => {
+    setPeople((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
+  const spawnFloatingReaction = useCallback((kind: ReactionKind) => {
+    const id = ++reactionIdRef.current;
+    const slot = reactionSlotRef.current % REACTION_POSITION_CLASSES.length;
+    reactionSlotRef.current += 1;
+    const item: FloatingReaction = {
+      id,
+      emoji: REACTION_EMOJI[kind],
+      posClass: REACTION_POSITION_CLASSES[slot],
+      phase: 'enter',
+    };
+    setFloatingReactions((prev) => [...prev.slice(-18), item]);
+
+    const t1 = window.setTimeout(() => {
+      setFloatingReactions((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, phase: 'float' } : r)),
+      );
+    }, 20);
+    const t2 = window.setTimeout(() => {
+      setFloatingReactions((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, phase: 'fade' } : r)),
+      );
+    }, 2700);
+    const t3 = window.setTimeout(() => {
+      setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
+    }, 3100);
+
+    reactionTimersRef.current.push(t1, t2, t3);
+  }, []);
+
+  const appendChatMessage = useCallback((msg: ChatMessage) => {
+    setMessages((prev) => [...prev, msg].slice(-MAX_CHAT_HISTORY));
+    if (!chatOpenRef.current) {
+      setPreviewMessage(msg);
+      if (previewTimerRef.current !== null) {
+        window.clearTimeout(previewTimerRef.current);
+      }
+      previewTimerRef.current = window.setTimeout(() => {
+        setPreviewMessage(null);
+        previewTimerRef.current = null;
+      }, 3000);
+    }
+  }, []);
+
+  const sendBeat = useCallback(
+    (channel: RealtimeChannel | null) => {
+      if (!channel || !isSubscribedRef.current) return;
+      const myName = guestNameRef.current;
+      void channel.send({
+        type: 'broadcast',
+        event: 'beat',
+        payload: {
+          from: myIdRef.current,
+          name: myName,
+          joined: GUEST_JOINED_SENTINEL,
+        },
+      });
+      upsertPerson(myIdRef.current, myName, GUEST_JOINED_SENTINEL);
+    },
+    [upsertPerson],
+  );
 
   const sendBye = useCallback((channel: RealtimeChannel | null) => {
     if (!channel || !isSubscribedRef.current) return;
@@ -262,26 +465,32 @@ export function WatchPage() {
       /* storage blocked */
     }
     clearPickedVideo();
+    clearRoomSocialState();
     setHashChangeNotice(false);
     setEndedReason(null);
     setPass('');
     setPassError(null);
     setRoomStatus('idle');
     setHostState(null);
+    setHostId(null);
   };
 
   useEffect(() => {
     if (!pass) {
       setRoomStatus('idle');
       setHostState(null);
+      setHostId(null);
       setEndedReason(null);
+      clearRoomSocialState();
       return;
     }
 
     if (!code) {
       setRoomStatus('not_found');
       setHostState(null);
+      setHostId(null);
       setEndedReason(null);
+      clearRoomSocialState();
       return;
     }
 
@@ -298,7 +507,9 @@ export function WatchPage() {
 
     setRoomStatus('joining');
     setHostState(null);
+    setHostId(null);
     setEndedReason(null);
+    clearRoomSocialState();
 
     const channel = supabase.channel(`watch-${code}`, {
       config: {
@@ -332,6 +543,47 @@ export function WatchPage() {
           sendBeat(channel);
         }
       })
+      .on('broadcast', { event: 'beat' }, ({ payload }) => {
+        if (cancelled || terminated) return;
+        const data = payload as BeatPayload | undefined;
+        if (!data || typeof data.from !== 'string' || !data.from) return;
+        const personName = normalizeGuestName(data.name);
+        const joinedAt =
+          typeof data.joined === 'number' && Number.isFinite(data.joined)
+            ? data.joined
+            : Date.now();
+        upsertPerson(data.from, personName, joinedAt);
+      })
+      .on('broadcast', { event: 'bye' }, ({ payload }) => {
+        if (cancelled || terminated) return;
+        const data = payload as { from?: string } | undefined;
+        if (data?.from) {
+          removePerson(data.from);
+        }
+      })
+      .on('broadcast', { event: 'chat' }, ({ payload }) => {
+        if (cancelled || terminated) return;
+        const data = payload as ChatPayload | undefined;
+        if (!data || typeof data.text !== 'string') return;
+        const cleanText = data.text.trim().slice(0, MAX_CHAT_LEN);
+        if (!cleanText) return;
+        const senderId = typeof data.from === 'string' && data.from ? data.from : 'unknown';
+        const senderName = normalizeGuestName(data.name);
+        appendChatMessage({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          from: senderId,
+          name: senderName,
+          text: cleanText,
+        });
+      })
+      .on('broadcast', { event: 'react' }, ({ payload }) => {
+        if (cancelled || terminated) return;
+        const data = payload as ReactPayload | undefined;
+        if (!data || typeof data.kind !== 'string') return;
+        if (data.kind in REACTION_EMOJI) {
+          spawnFloatingReaction(data.kind as ReactionKind);
+        }
+      })
       .on('broadcast', { event: 'state' }, ({ payload }) => {
         if (cancelled || terminated) return;
         const data = payload as RoomStatePayload | undefined;
@@ -344,6 +596,7 @@ export function WatchPage() {
           lastEpochRef.current = incomingEpoch;
           if (data.from) {
             hostIdRef.current = data.from;
+            setHostId(data.from);
           }
           hostOnlyRef.current = Boolean(data.hostOnly);
           latestSyncStateRef.current = data;
@@ -389,19 +642,19 @@ export function WatchPage() {
       .on('broadcast', { event: 'kick' }, ({ payload }) => {
         if (cancelled || terminated) return;
         const data = payload as EndOrKickPayload | undefined;
-        if (
-          data?.from &&
-          hostIdRef.current &&
-          data.from === hostIdRef.current &&
-          data.target === myIdRef.current
-        ) {
-          terminated = true;
-          window.clearTimeout(timeoutId);
-          videoRef.current?.pause();
-          setFollowing(false);
-          setEndedReason('You were removed from the room by the host.');
-          setRoomStatus('ended');
-          cleanupChannel(false);
+        if (data?.from && hostIdRef.current && data.from === hostIdRef.current) {
+          if (data.target) {
+            removePerson(data.target);
+          }
+          if (data.target === myIdRef.current) {
+            terminated = true;
+            window.clearTimeout(timeoutId);
+            videoRef.current?.pause();
+            setFollowing(false);
+            setEndedReason('You were removed from the room by the host.');
+            setRoomStatus('ended');
+            cleanupChannel(false);
+          }
         }
       })
       .subscribe((status) => {
@@ -439,7 +692,20 @@ export function WatchPage() {
       window.removeEventListener('beforeunload', handleLeave);
       cleanupChannel(true);
     };
-  }, [pass, code, attempt, applyPlaybackState, clearPickedVideo, sendBeat, sendBye]);
+  }, [
+    pass,
+    code,
+    attempt,
+    appendChatMessage,
+    applyPlaybackState,
+    clearPickedVideo,
+    clearRoomSocialState,
+    removePerson,
+    sendBeat,
+    sendBye,
+    spawnFloatingReaction,
+    upsertPerson,
+  ]);
 
   // Send "beat" every 15s while following
   useEffect(() => {
@@ -452,6 +718,36 @@ export function WatchPage() {
       window.clearInterval(intervalId);
     };
   }, [following, roomStatus, sendBeat]);
+
+  // Expire people without a beat for 60s
+  useEffect(() => {
+    if (roomStatus !== 'connected') return;
+    const intervalId = window.setInterval(() => {
+      const cutoff = Date.now() - BEAT_EXPIRY_MS;
+      setPeople((prev) => {
+        const filtered = prev.filter((p) => p.lastBeatAt >= cutoff);
+        return filtered.length === prev.length ? prev : filtered;
+      });
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [roomStatus]);
+
+  // Auto-scroll chat to newest message when open
+  useEffect(() => {
+    if (chatOpen && chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [messages, chatOpen]);
+
+  const handleNameChange = (value: string) => {
+    const capped = value.slice(0, MAX_NAME_LEN);
+    setGuestNameInput(capped);
+    try {
+      localStorage.setItem(NAME_STORAGE_KEY, capped);
+    } catch {
+      /* storage blocked */
+    }
+  };
 
   const handleVideoPick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -491,59 +787,166 @@ export function WatchPage() {
   };
 
   const handleJoinAndWatch = () => {
-    setFollowing(true);
+    const normalized = normalizeGuestName(guestNameInput);
+    setGuestNameInput(normalized);
+    guestNameRef.current = normalized;
+    try {
+      localStorage.setItem(NAME_STORAGE_KEY, normalized);
+    } catch {
+      /* storage blocked */
+    }
+
+    flushSync(() => {
+      setFollowing(true);
+    });
     sendBeat(channelRef.current);
-    applyPlaybackState(latestSyncStateRef.current);
+
+    const videoEl = videoRef.current;
+    const latest = latestSyncStateRef.current;
+    if (videoEl) {
+      const shouldPlay = Boolean(latest?.playing);
+      void videoEl
+        .play()
+        .then(() => {
+          if (!shouldPlay && !videoEl.paused) {
+            videoEl.pause();
+          }
+          applyPlaybackState(latestSyncStateRef.current);
+        })
+        .catch(() => {});
+      applyPlaybackState(latest);
+    }
+  };
+
+  const handleSendChat = (event: FormEvent) => {
+    event.preventDefault();
+    const cleanText = chatInput.trim().slice(0, MAX_CHAT_LEN);
+    if (!cleanText || !channelRef.current || !isSubscribedRef.current) return;
+
+    const myName = guestNameRef.current;
+    void channelRef.current.send({
+      type: 'broadcast',
+      event: 'chat',
+      payload: {
+        from: myIdRef.current,
+        name: myName,
+        text: cleanText,
+      },
+    });
+
+    setMessages((prev) =>
+      [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          from: myIdRef.current,
+          name: myName,
+          text: cleanText,
+        },
+      ].slice(-MAX_CHAT_HISTORY),
+    );
+    setChatInput('');
+  };
+
+  const handleSendReaction = (kind: ReactionKind) => {
+    if (!channelRef.current || !isSubscribedRef.current) return;
+    void channelRef.current.send({
+      type: 'broadcast',
+      event: 'react',
+      payload: {
+        from: myIdRef.current,
+        kind,
+      },
+    });
+    spawnFloatingReaction(kind);
+  };
+
+  const toggleChat = () => {
+    setChatOpen((open) => {
+      const next = !open;
+      if (next) {
+        setPreviewMessage(null);
+        if (previewTimerRef.current !== null) {
+          window.clearTimeout(previewTimerRef.current);
+          previewTimerRef.current = null;
+        }
+      }
+      return next;
+    });
   };
 
   const expectedHostHash = hostState?.hash ? hostState.hash.trim().toLowerCase() : '';
   const isExactCopy = Boolean(localHash && expectedHostHash && localHash === expectedHostHash);
+  const inWatchView = roomStatus === 'connected' && following && Boolean(videoUrl);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-6 bg-bg px-5 py-10 font-sans text-ink">
+    <main
+      className={`mx-auto flex min-h-dvh flex-col gap-6 bg-bg px-5 py-8 font-sans text-ink transition-all duration-200 ${
+        inWatchView ? 'max-w-6xl justify-start' : 'max-w-lg justify-center'
+      }`}
+    >
       <header className="flex items-center justify-between gap-3">
         <a href="/" className="flex items-center gap-3 text-ink">
           <LumenEmblem />
           <span className="font-brand text-2xl lowercase">lumen</span>
         </a>
 
-        {pass && (
-          <button
-            type="button"
-            onClick={handleLock}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-high"
-          >
-            <Lock size={15} weight="bold" />
-            Lock
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {inWatchView && (
+            <button
+              type="button"
+              onClick={toggleChat}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border px-3 text-xs font-semibold transition-colors duration-150 ${
+                chatOpen
+                  ? 'border-accent bg-accent-container text-ink'
+                  : 'border-subtle-outline bg-surface text-ink hover:bg-surface-high'
+              }`}
+            >
+              <ChatCircle size={16} weight="bold" />
+              <span>{chatOpen ? 'Hide chat' : 'Chat'}</span>
+            </button>
+          )}
+
+          {pass && (
+            <button
+              type="button"
+              onClick={handleLock}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
+            >
+              <Lock size={15} weight="bold" />
+              Lock
+            </button>
+          )}
+        </div>
       </header>
 
-      <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-6 text-center">
-        <p className="text-xs font-medium text-muted">Join with this code</p>
-        <h1 className="mt-2 font-heading text-4xl font-bold tracking-[0.2em] text-ink tabular-nums">
-          {code || 'No code'}
-        </h1>
+      {!inWatchView && (
+        <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-6 text-center">
+          <p className="text-xs font-medium text-muted">Join with this code</p>
+          <h1 className="mt-2 font-heading text-4xl font-bold tracking-[0.2em] text-ink tabular-nums">
+            {code || 'No code'}
+          </h1>
 
-        <div className="mt-6 flex flex-col gap-3">
-          <a
-            href={openInLumenHref}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
-          >
-            Open in Lumen
-          </a>
-          <a
-            href="https://github.com/smith-png/Lumen/releases/latest"
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-subtle-outline bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
-          >
-            Get or update Lumen
-          </a>
-        </div>
+          <div className="mt-6 flex flex-col gap-3">
+            <a
+              href={openInLumenHref}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+            >
+              Open in Lumen
+            </a>
+            <a
+              href="https://github.com/smith-png/Lumen/releases/latest"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-subtle-outline bg-surface px-5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
+            >
+              Get or update Lumen
+            </a>
+          </div>
 
-        <p className="mt-4 text-xs text-muted">
-          Android only. You need your own copy of the video.
-        </p>
-      </section>
+          <p className="mt-4 text-xs text-muted">
+            Android only. You need your own copy of the video.
+          </p>
+        </section>
+      )}
 
       {!pass ? (
         <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-5">
@@ -563,7 +966,7 @@ export function WatchPage() {
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
                 aria-label={showPass ? 'Hide password' : 'Show password'}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-high"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
               >
                 {showPass ? <EyeSlash size={16} weight="bold" /> : <Eye size={16} weight="bold" />}
                 <span>{showPass ? 'Hide' : 'Show'}</span>
@@ -579,12 +982,203 @@ export function WatchPage() {
             <button
               type="submit"
               disabled={checkingPass}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-60"
             >
               {checkingPass ? 'Checking…' : 'Join room'}
             </button>
           </form>
         </section>
+      ) : inWatchView && hostState ? (
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            chatOpen ? 'lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start' : ''
+          }`}
+        >
+          {/* Video + Reactions column */}
+          <div className="min-w-0 space-y-4">
+            <div className="relative overflow-hidden rounded-[20px] border border-subtle-outline bg-black">
+              {videoUrl && (
+                <video
+                  key={videoUrl}
+                  ref={videoRef}
+                  src={videoUrl}
+                  controls
+                  playsInline
+                  onLoadedMetadata={() => {
+                    if (followingRef.current) {
+                      applyPlaybackState(latestSyncStateRef.current);
+                    }
+                  }}
+                  className="block max-h-[75vh] w-full bg-black"
+                />
+              )}
+
+              {/* Floating reactions over video */}
+              <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                {floatingReactions.map((r) => (
+                  <span
+                    key={r.id}
+                    aria-hidden="true"
+                    className={`absolute bottom-14 text-3xl transition-all ${r.posClass} ${
+                      r.phase === 'enter'
+                        ? 'translate-y-4 scale-90 opacity-0 duration-200'
+                        : r.phase === 'float'
+                          ? '-translate-y-24 scale-100 opacity-100 duration-[2600ms] ease-out'
+                          : '-translate-y-36 scale-95 opacity-0 duration-300'
+                    }`}
+                  >
+                    {r.emoji}
+                  </span>
+                ))}
+              </div>
+
+              {/* New-message preview pill when chat is closed */}
+              {!chatOpen && previewMessage && (
+                <button
+                  type="button"
+                  onClick={toggleChat}
+                  className="absolute right-3 bottom-14 z-20 flex max-w-[260px] items-center gap-2 rounded-full border border-subtle-outline bg-bg/90 px-3.5 py-2 text-left text-xs text-ink shadow-lg backdrop-blur-md transition-all duration-150 hover:border-accent"
+                >
+                  <span className="shrink-0 font-semibold text-accent">{previewMessage.name}:</span>
+                  <span className="truncate">{previewMessage.text}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Reaction pill bar + room bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Reactions"
+                className="inline-flex items-center gap-1 rounded-full border border-subtle-outline bg-surface-low px-2 py-1"
+              >
+                {REACTIONS.map((item) => (
+                  <button
+                    key={item.kind}
+                    type="button"
+                    onClick={() => handleSendReaction(item.kind)}
+                    aria-label={item.label}
+                    title={item.label}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform duration-150 hover:scale-110 hover:bg-surface active:scale-95"
+                  >
+                    {item.emoji}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                <span>
+                  Room <span className="font-semibold text-ink tabular-nums">{code}</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Host <span className="font-semibold text-ink">{hostState.name?.trim() || 'Unknown'}</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <label className="cursor-pointer font-semibold text-accent hover:underline">
+                  <span>Change video</span>
+                  <input
+                    type="file"
+                    accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
+                    onChange={(e) => void handleVideoPick(e)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* People + Chat panel (beside video on wide screens, below on phones) */}
+          {chatOpen && (
+            <aside className="flex flex-col rounded-[20px] border border-subtle-outline bg-surface-low transition-all duration-150">
+              <div className="border-b border-subtle-outline px-4 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-ink">
+                    <Users size={15} weight="bold" className="text-accent" />
+                    <span>People</span>
+                    <span className="font-sans text-xs font-medium tabular-nums text-muted">
+                      · {people.length}
+                    </span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={toggleChat}
+                    aria-label="Close chat"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface hover:text-ink"
+                  >
+                    <X size={15} weight="bold" />
+                  </button>
+                </div>
+
+                {people.length > 0 ? (
+                  <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {people.map((p) => {
+                      const isHost = hostId !== null && p.id === hostId;
+                      const isSelf = p.id === myIdRef.current;
+                      return (
+                        <li key={p.id} className="inline-flex items-center gap-1 text-ink">
+                          <span>{p.name}</span>
+                          {isHost && (
+                            <span className="font-semibold text-accent">(Host)</span>
+                          )}
+                          {isSelf && <span className="text-muted">(You)</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-muted">Waiting for participants…</p>
+                )}
+              </div>
+
+              <div
+                ref={chatScrollRef}
+                className="h-64 overflow-y-auto p-4 space-y-2.5 lg:h-[360px]"
+              >
+                {messages.length === 0 ? (
+                  <p className="text-xs text-muted">No messages yet.</p>
+                ) : (
+                  messages.map((msg) => (
+                    <div key={msg.id} className="text-sm leading-snug break-words">
+                      <span
+                        className={`font-semibold ${
+                          msg.from === hostId ? 'text-accent' : 'text-ink'
+                        }`}
+                      >
+                        {msg.name}
+                      </span>
+                      <span className="text-muted">: </span>
+                      <span className="text-ink/90">{msg.text}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form
+                onSubmit={handleSendChat}
+                className="flex items-center gap-2 border-t border-subtle-outline p-3"
+              >
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value.slice(0, MAX_CHAT_LEN))}
+                  maxLength={MAX_CHAT_LEN}
+                  placeholder="Message…"
+                  aria-label="Chat message"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm text-ink placeholder:text-muted"
+                />
+                <button
+                  type="submit"
+                  disabled={!chatInput.trim()}
+                  aria-label="Send message"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[12px] bg-accent px-3 text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-40"
+                >
+                  <PaperPlaneRight size={18} weight="bold" />
+                </button>
+              </form>
+            </aside>
+          )}
+        </div>
       ) : (
         <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-5">
           {roomStatus === 'joining' && (
@@ -602,7 +1196,7 @@ export function WatchPage() {
               <button
                 type="button"
                 onClick={() => setAttempt((a) => a + 1)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
               >
                 <ArrowClockwise size={16} weight="bold" />
                 Try again
@@ -620,10 +1214,11 @@ export function WatchPage() {
                 type="button"
                 onClick={() => {
                   clearPickedVideo();
+                  clearRoomSocialState();
                   setHashChangeNotice(false);
                   setAttempt((a) => a + 1);
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
               >
                 <ArrowClockwise size={16} weight="bold" />
                 Try again
@@ -635,9 +1230,7 @@ export function WatchPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-heading text-base font-semibold text-ink">Room active</h2>
-                <span className="text-xs font-semibold text-accent">
-                  {following ? 'Following host' : 'Connected'}
-                </span>
+                <span className="text-xs font-semibold text-accent">Connected</span>
               </div>
 
               <dl className="space-y-2 border-t border-subtle-outline pt-3 text-sm">
@@ -662,13 +1255,31 @@ export function WatchPage() {
               </dl>
 
               <div className="space-y-3 border-t border-subtle-outline pt-4">
+                <div>
+                  <label
+                    htmlFor="watch-guest-name"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    Your name
+                  </label>
+                  <input
+                    id="watch-guest-name"
+                    type="text"
+                    value={guestNameInput}
+                    onChange={(e) => handleNameChange(e.target.value)}
+                    maxLength={MAX_NAME_LEN}
+                    placeholder="Web guest"
+                    className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm text-ink placeholder:text-muted"
+                  />
+                </div>
+
                 {hashChangeNotice && (
                   <p role="alert" className="text-xs font-medium text-error">
                     The host changed the video. Please choose your video again.
                   </p>
                 )}
 
-                <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-high">
+                <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high">
                   <span>{videoFile ? 'Choose another video' : 'Choose your video'}</span>
                   <input
                     type="file"
@@ -690,15 +1301,13 @@ export function WatchPage() {
                           <CheckCircle size={16} weight="bold" />
                           <span>Exact copy</span>
                         </p>
-                        {!following && (
-                          <button
-                            type="button"
-                            onClick={handleJoinAndWatch}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
-                          >
-                            Join and watch
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={handleJoinAndWatch}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+                        >
+                          Join and watch
+                        </button>
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -706,32 +1315,14 @@ export function WatchPage() {
                           <Warning size={16} weight="bold" />
                           <span>Not the same file</span>
                         </p>
-                        {!following && (
-                          <button
-                            type="button"
-                            onClick={handleJoinAndWatch}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-high"
-                          >
-                            Watch anyway
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={handleJoinAndWatch}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
+                        >
+                          Watch anyway
+                        </button>
                       </div>
-                    )}
-
-                    {videoUrl && (
-                      <video
-                        key={videoUrl}
-                        ref={videoRef}
-                        src={videoUrl}
-                        controls
-                        playsInline
-                        onLoadedMetadata={() => {
-                          if (followingRef.current) {
-                            applyPlaybackState(latestSyncStateRef.current);
-                          }
-                        }}
-                        className="w-full rounded-[12px] bg-black"
-                      />
                     )}
                   </div>
                 )}
