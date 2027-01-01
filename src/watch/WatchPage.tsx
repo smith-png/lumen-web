@@ -1246,7 +1246,7 @@ export function WatchPage() {
         </div>
       </header>
 
-      {!inWatchView && (
+      {!inWatchView && code && (
         <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-6 text-center">
           <p className="text-xs font-medium text-muted">Join with this code</p>
           <h1 className="mt-2 font-heading text-4xl font-bold tracking-[0.2em] text-ink tabular-nums">
@@ -1274,7 +1274,35 @@ export function WatchPage() {
         </section>
       )}
 
-      {!pass ? (
+      {!code && (
+        <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-6 text-center">
+          <h1 className="font-heading text-base font-semibold text-ink">Enter room code</h1>
+          <form
+            className="mt-3 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const typed = String(new FormData(e.currentTarget).get('room') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+              if (typed.length === 6) window.location.assign(`/watch/?room=${typed}`);
+            }}
+          >
+            <input
+              name="room"
+              required
+              minLength={6}
+              maxLength={6}
+              autoCapitalize="characters"
+              autoComplete="off"
+              aria-label="Room code"
+              className="min-h-[48px] w-full rounded-[12px] border border-subtle-outline bg-surface px-3 text-center font-heading text-2xl uppercase tracking-[0.2em] text-ink"
+            />
+            <button type="submit" className="min-h-[48px] w-full rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">
+              Join
+            </button>
+          </form>
+        </section>
+      )}
+
+      {!code ? null : !pass ? (
         <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-5">
           <h2 className="font-heading text-base font-semibold text-ink">Room password</h2>
           <form onSubmit={(e) => void handleUnlockSubmit(e)} className="mt-3 space-y-3">
