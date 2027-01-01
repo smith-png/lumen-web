@@ -10,6 +10,20 @@ interface RoomLink {
   id: number;
   code: string;
   created_at: string;
+  creator: string | null;
+  seen_at: string | null;
+  ended_at: string | null;
+}
+
+const TWELVE_MINUTES_MS = 12 * 60 * 1000;
+const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+
+function linkStatus(room: RoomLink, now: number): 'Active' | 'Ended' | null {
+  if (!room.seen_at && !room.ended_at) return null;
+  if (room.ended_at) return 'Ended';
+  if (room.seen_at && now - new Date(room.seen_at).getTime() > TWELVE_MINUTES_MS) return 'Ended';
+  if (now - new Date(room.created_at).getTime() > TWELVE_HOURS_MS) return 'Ended';
+  return 'Active';
 }
 
 const STEPS = [
@@ -36,6 +50,7 @@ function LinkLog() {
     try { return localStorage.getItem('lumen-log-pass') ?? ''; } catch { return ''; }
   });
   const [draft, setDraft] = useState('');
+  const [now, setNow] = useState(() => Date.now());
 
   const unlock = (value: string) => {
     try { localStorage.setItem('lumen-log-pass', value); } catch { /* storage blocked */ }
@@ -44,6 +59,11 @@ function LinkLog() {
     setDraft('');
     setPass(value);
   };
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!pass) return;
@@ -59,6 +79,7 @@ function LinkLog() {
         const data: RoomLink[] = await response.json();
         if (!live) return;
         setLinks(data);
+        setNow(Date.now());
         setFailed(false);
       } catch {
         if (live) setFailed(true);
@@ -73,7 +94,14 @@ function LinkLog() {
   }, [pass]);
 
   const copy = async () => {
-    const text = (links ?? []).map((l) => `[${stamp(l.created_at)}] ${link(l.code)}`).join('\n');
+    const currentNow = Date.now();
+    const text = (links ?? [])
+      .map((l) => {
+        const creator = l.creator?.trim() || 'Unknown';
+        const status = linkStatus(l, currentNow);
+        return `[${stamp(l.created_at)}] ${link(l.code)} · ${creator}${status ? ` · ${status}` : ''}`;
+      })
+      .join('\n');
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -135,12 +163,25 @@ function LinkLog() {
         {pass && !failed && links === null && <p className="text-muted">Loading…</p>}
         {pass && links?.length === 0 && <p className="text-muted">No links yet.</p>}
         <ul className="space-y-1.5">
-          {pass && links?.map((l) => (
-            <li key={l.id} className="break-all">
-              <span className="tabular-nums text-muted">[{stamp(l.created_at)}]</span>{' '}
-              <a href={link(l.code)} className="hover:text-accent">{link(l.code)}</a>
-            </li>
-          ))}
+          {pass && links?.map((l) => {
+            const creator = l.creator?.trim() || 'Unknown';
+            const status = linkStatus(l, now);
+            return (
+              <li key={l.id} className="break-all">
+                <span className="tabular-nums text-muted">[{stamp(l.created_at)}]</span>{' '}
+                <a href={link(l.code)} className="hover:text-accent">{link(l.code)}</a>{' '}
+                <span className="text-muted">· {creator}</span>
+                {status && (
+                  <>
+                    {' '}
+                    <span className={status === 'Active' ? 'font-semibold text-accent' : 'text-muted'}>
+                      · {status}
+                    </span>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

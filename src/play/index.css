@@ -28,8 +28,18 @@
 
   button:focus-visible,
   input:focus-visible,
-  video:focus-visible {
-    outline: 2px solid #a1a1aa;
+  video:focus-visible,
+  [role="slider"]:focus-visible {
+    outline: 2px solid #8A6BDB;
     outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
