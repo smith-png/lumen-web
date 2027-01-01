@@ -61,15 +61,25 @@ const REACTION_POSITION_CLASSES = [
 interface RoomStatePayload {
   from?: string;
   host?: boolean;
+  cmd?: boolean;
+  rev?: number;
   epoch?: number;
   hostOnly?: boolean;
   name?: string | null;
   note?: string | null;
+  size?: number | null;
   duration?: number | null;
   hash?: string | null;
   pos?: number;
   playing?: boolean;
   speed?: number;
+}
+
+interface SyncGuard {
+  until: number;
+  playing: boolean | null;
+  seekPosSec: number | null;
+  speed: number | null;
 }
 
 interface BeatPayload {
@@ -207,6 +217,7 @@ export function WatchPage() {
   const [chatOpen, setChatOpen] = useState(true);
   const [previewMessage, setPreviewMessage] = useState<ChatMessage | null>(null);
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+  const [hostOnlyNotice, setHostOnlyNotice] = useState(false);
 
   const myIdRef = useRef<string>(randomUuid());
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -221,9 +232,20 @@ export function WatchPage() {
   const guestNameRef = useRef('Web guest');
 
   const lastEpochRef = useRef<number>(-Infinity);
+  const revRef = useRef<number>(0);
   const hostIdRef = useRef<string | null>(null);
   const hostOnlyRef = useRef<boolean>(false);
+  const latestHostStateRef = useRef<RoomStatePayload | null>(null);
   const latestSyncStateRef = useRef<RoomStatePayload | null>(null);
+  const syncGuardRef = useRef<SyncGuard>({
+    until: 0,
+    playing: null,
+    seekPosSec: null,
+    speed: null,
+  });
+  const unlockingAutoplayRef = useRef(false);
+  const seekSendTimerRef = useRef<number | null>(null);
+  const hostOnlyNoticeTimerRef = useRef<number | null>(null);
   const hashRequestIdRef = useRef(0);
   const previewTimerRef = useRef<number | null>(null);
   const reactionIdRef = useRef(0);
@@ -257,9 +279,18 @@ export function WatchPage() {
     setChatInput('');
     setPreviewMessage(null);
     setFloatingReactions([]);
+    setHostOnlyNotice(false);
     if (previewTimerRef.current !== null) {
       window.clearTimeout(previewTimerRef.current);
       previewTimerRef.current = null;
+    }
+    if (seekSendTimerRef.current !== null) {
+      window.clearTimeout(seekSendTimerRef.current);
+      seekSendTimerRef.current = null;
+    }
+    if (hostOnlyNoticeTimerRef.current !== null) {
+      window.clearTimeout(hostOnlyNoticeTimerRef.current);
+      hostOnlyNoticeTimerRef.current = null;
     }
     for (const tid of reactionTimersRef.current) {
       window.clearTimeout(tid);
@@ -275,6 +306,12 @@ export function WatchPage() {
       }
       if (previewTimerRef.current !== null) {
         window.clearTimeout(previewTimerRef.current);
+      }
+      if (seekSendTimerRef.current !== null) {
+        window.clearTimeout(seekSendTimerRef.current);
+      }
+      if (hostOnlyNoticeTimerRef.current !== null) {
+        window.clearTimeout(hostOnlyNoticeTimerRef.current);
       }
       for (const tid of reactionTimersRef.current) {
         window.clearTimeout(tid);
@@ -375,39 +412,175 @@ export function WatchPage() {
     });
   }, []);
 
-  const applyPlaybackState = useCallback((state: RoomStatePayload | null) => {
-    const videoEl = videoRef.current;
-    if (!videoEl || !state) return;
+  const applyPlaybackState = useCallback(
+    (state: RoomStatePayload | null, forceSeek = false) => {
+      const videoEl = videoRef.current;
+      if (!videoEl || !state) return;
 
-    const targetSpeed =
-      typeof state.speed === 'number' && Number.isFinite(state.speed) && state.speed > 0
-        ? state.speed
-        : 1;
-    if (videoEl.playbackRate !== targetSpeed) {
-      videoEl.playbackRate = targetSpeed;
-    }
+      const targetSpeed =
+        typeof state.speed === 'number' && Number.isFinite(state.speed) && state.speed > 0
+          ? state.speed
+          : 1;
+      const targetPlaying = Boolean(state.playing);
 
-    const targetPlaying = Boolean(state.playing);
-
-    if (videoEl.readyState >= 1 && typeof state.pos === 'number' && Number.isFinite(state.pos)) {
-      let targetSec = Math.max(0, state.pos / 1000);
-      if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
-        targetSec = Math.min(videoEl.duration, targetSec);
+      let targetSec: number | null = null;
+      let willSeek = false;
+      if (videoEl.readyState >= 1 && typeof state.pos === 'number' && Number.isFinite(state.pos)) {
+        let clampedSec = Math.max(0, state.pos / 1000);
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+          clampedSec = Math.min(videoEl.duration, clampedSec);
+        }
+        const tolerance = !targetPlaying || videoEl.paused ? 0.3 : 1.5;
+        if (forceSeek || Math.abs(videoEl.currentTime - clampedSec) > tolerance) {
+          targetSec = clampedSec;
+          willSeek = true;
+        }
       }
-      const tolerance = !targetPlaying || videoEl.paused ? 0.3 : 1.5;
-      if (Math.abs(videoEl.currentTime - targetSec) > tolerance) {
+
+      const willChangeSpeed = Math.abs(videoEl.playbackRate - targetSpeed) >= 0.001;
+      const willChangePlay = targetPlaying ? videoEl.paused && !videoEl.ended : !videoEl.paused;
+
+      if (willSeek || willChangeSpeed || willChangePlay) {
+        syncGuardRef.current = {
+          until: Date.now() + 800,
+          playing: willChangePlay ? targetPlaying : null,
+          seekPosSec: willSeek ? targetSec : null,
+          speed: willChangeSpeed ? targetSpeed : null,
+        };
+      }
+
+      if (willChangeSpeed) {
+        videoEl.playbackRate = targetSpeed;
+      }
+
+      if (willSeek && targetSec !== null) {
         videoEl.currentTime = targetSec;
       }
-    }
 
-    if (targetPlaying) {
-      if (videoEl.paused && !videoEl.ended) {
-        void videoEl.play().catch(() => {});
+      if (targetPlaying) {
+        if (videoEl.paused && !videoEl.ended) {
+          void videoEl.play().catch(() => {});
+        }
+      } else if (!videoEl.paused) {
+        videoEl.pause();
       }
-    } else if (!videoEl.paused) {
-      videoEl.pause();
+    },
+    [],
+  );
+
+  const showHostOnlyNotice = useCallback(() => {
+    setHostOnlyNotice(true);
+    if (hostOnlyNoticeTimerRef.current !== null) {
+      window.clearTimeout(hostOnlyNoticeTimerRef.current);
     }
+    hostOnlyNoticeTimerRef.current = window.setTimeout(() => {
+      setHostOnlyNotice(false);
+      hostOnlyNoticeTimerRef.current = null;
+    }, 3000);
   }, []);
+
+  const broadcastGuestStateCommand = useCallback(() => {
+    const channel = channelRef.current;
+    const videoEl = videoRef.current;
+    const hostSnapshot = latestHostStateRef.current;
+    if (!channel || !isSubscribedRef.current || !videoEl || !followingRef.current) return;
+    if (hostOnlyRef.current) return;
+
+    revRef.current += 1;
+    const nextRev = revRef.current;
+    const posMs = Math.max(0, Math.round(videoEl.currentTime * 1000));
+    const playing = !videoEl.paused && !videoEl.ended;
+    const speed = videoEl.playbackRate;
+
+    const payload: RoomStatePayload = {
+      from: myIdRef.current,
+      name: guestNameRef.current,
+      cmd: true,
+      rev: nextRev,
+      epoch: hostSnapshot?.epoch ?? (Number.isFinite(lastEpochRef.current) ? lastEpochRef.current : 0),
+      hostOnly: false,
+      host: false,
+      note: '',
+      playing,
+      pos: posMs,
+      speed,
+      size: hostSnapshot?.size ?? null,
+      duration: hostSnapshot?.duration ?? null,
+      hash: hostSnapshot?.hash ?? null,
+    };
+
+    latestSyncStateRef.current = payload;
+    void channel.send({
+      type: 'broadcast',
+      event: 'state',
+      payload,
+    });
+  }, []);
+
+  const isEventGuarded = useCallback(
+    (kind: 'play' | 'pause' | 'seek' | 'rate'): boolean => {
+      if (unlockingAutoplayRef.current) return true;
+      const videoEl = videoRef.current;
+      const guard = syncGuardRef.current;
+      if (!videoEl || Date.now() >= guard.until) return false;
+
+      if (kind === 'play') {
+        return guard.playing === true && !videoEl.paused;
+      }
+      if (kind === 'pause') {
+        return guard.playing === false && videoEl.paused;
+      }
+      if (kind === 'rate') {
+        return guard.speed !== null && Math.abs(videoEl.playbackRate - guard.speed) < 0.01;
+      }
+      if (kind === 'seek') {
+        const tolerance = Math.max(0.8, 0.8 * (guard.speed ?? videoEl.playbackRate ?? 1));
+        return (
+          guard.seekPosSec !== null &&
+          Math.abs(videoEl.currentTime - guard.seekPosSec) <= tolerance
+        );
+      }
+      return false;
+    },
+    [],
+  );
+
+  const handleVideoUserAction = useCallback(
+    (kind: 'play' | 'pause' | 'seek' | 'rate') => {
+      if (!followingRef.current) return;
+      const videoEl = videoRef.current;
+      if (!videoEl) return;
+
+      if (isEventGuarded(kind)) return;
+
+      // Avoid emitting spurious play/pause during an active seek scrub
+      if ((kind === 'play' || kind === 'pause') && videoEl.seeking) return;
+
+      if (hostOnlyRef.current) {
+        if (seekSendTimerRef.current !== null) {
+          window.clearTimeout(seekSendTimerRef.current);
+          seekSendTimerRef.current = null;
+        }
+        applyPlaybackState(latestHostStateRef.current, true);
+        showHostOnlyNotice();
+        return;
+      }
+
+      if (kind === 'seek') {
+        if (seekSendTimerRef.current !== null) {
+          window.clearTimeout(seekSendTimerRef.current);
+        }
+        seekSendTimerRef.current = window.setTimeout(() => {
+          seekSendTimerRef.current = null;
+          broadcastGuestStateCommand();
+        }, 120);
+        return;
+      }
+
+      broadcastGuestStateCommand();
+    },
+    [applyPlaybackState, broadcastGuestStateCommand, isEventGuarded, showHostOnlyNotice],
+  );
 
   const handleUnlockSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -500,9 +673,12 @@ export function WatchPage() {
 
     myIdRef.current = randomUuid();
     lastEpochRef.current = -Infinity;
+    revRef.current = 0;
     hostIdRef.current = null;
     hostOnlyRef.current = false;
+    latestHostStateRef.current = null;
     latestSyncStateRef.current = null;
+    syncGuardRef.current = { until: 0, playing: null, seekPosSec: null, speed: null };
     isSubscribedRef.current = false;
 
     setRoomStatus('joining');
@@ -589,16 +765,30 @@ export function WatchPage() {
         const data = payload as RoomStatePayload | undefined;
         if (!data) return;
 
+        const incomingRev =
+          typeof data.rev === 'number' && Number.isFinite(data.rev) ? data.rev : 0;
+
         if (data.host === true) {
           const incomingEpoch = typeof data.epoch === 'number' ? data.epoch : 0;
           if (incomingEpoch < lastEpochRef.current) return;
+          if (
+            incomingEpoch === lastEpochRef.current &&
+            data.cmd === false &&
+            incomingRev < revRef.current
+          ) {
+            return;
+          }
 
           lastEpochRef.current = incomingEpoch;
+          if (incomingRev > revRef.current) {
+            revRef.current = incomingRev;
+          }
           if (data.from) {
             hostIdRef.current = data.from;
             setHostId(data.from);
           }
           hostOnlyRef.current = Boolean(data.hostOnly);
+          latestHostStateRef.current = data;
           latestSyncStateRef.current = data;
 
           const nextHostHash = data.hash ? data.hash.trim().toLowerCase() : '';
@@ -620,6 +810,11 @@ export function WatchPage() {
             applyPlaybackState(data);
           }
         } else if (data.host === false && receivedHostState && !hostOnlyRef.current) {
+          if (typeof data.epoch === 'number' && data.epoch < lastEpochRef.current) return;
+          if (data.cmd === false && incomingRev < revRef.current) return;
+          if (incomingRev > revRef.current) {
+            revRef.current = incomingRev;
+          }
           latestSyncStateRef.current = data;
           if (followingRef.current) {
             applyPlaybackState(data);
@@ -801,19 +996,31 @@ export function WatchPage() {
     });
     sendBeat(channelRef.current);
 
+    if (channelRef.current && isSubscribedRef.current) {
+      void channelRef.current.send({
+        type: 'broadcast',
+        event: 'hello',
+        payload: { from: myIdRef.current },
+      });
+    }
+
     const videoEl = videoRef.current;
     const latest = latestSyncStateRef.current;
     if (videoEl) {
       const shouldPlay = Boolean(latest?.playing);
+      unlockingAutoplayRef.current = true;
       void videoEl
         .play()
         .then(() => {
           if (!shouldPlay && !videoEl.paused) {
             videoEl.pause();
           }
+          unlockingAutoplayRef.current = false;
           applyPlaybackState(latestSyncStateRef.current);
         })
-        .catch(() => {});
+        .catch(() => {
+          unlockingAutoplayRef.current = false;
+        });
       applyPlaybackState(latest);
     }
   };
@@ -1009,8 +1216,22 @@ export function WatchPage() {
                       applyPlaybackState(latestSyncStateRef.current);
                     }
                   }}
+                  onPlay={() => handleVideoUserAction('play')}
+                  onPause={() => handleVideoUserAction('pause')}
+                  onSeeked={() => handleVideoUserAction('seek')}
+                  onRateChange={() => handleVideoUserAction('rate')}
                   className="block max-h-[75vh] w-full bg-black"
                 />
+              )}
+
+              {/* Host-only playback control notice */}
+              {hostOnlyNotice && (
+                <div
+                  role="status"
+                  className="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-subtle-outline bg-bg/90 px-4 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur-md"
+                >
+                  Only the host can control playback
+                </div>
               )}
 
               {/* Floating reactions over video */}
