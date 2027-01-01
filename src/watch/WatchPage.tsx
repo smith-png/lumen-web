@@ -5,10 +5,13 @@ import {
   ArrowClockwise,
   ChatCircle,
   CheckCircle,
+  CornersIn,
+  CornersOut,
   Eye,
   EyeSlash,
   Lock,
   PaperPlaneRight,
+  Smiley,
   Users,
   Warning,
   X,
@@ -127,6 +130,16 @@ interface FloatingReaction {
 
 type RoomJoinStatus = 'idle' | 'joining' | 'connected' | 'not_found' | 'ended';
 
+type FullscreenDiv = HTMLDivElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenDoc = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+  webkitFullscreenEnabled?: boolean;
+};
+
 function getRoomCode(): string {
   const raw = new URLSearchParams(window.location.search).get('room') || '';
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -218,10 +231,14 @@ export function WatchPage() {
   const [previewMessage, setPreviewMessage] = useState<ChatMessage | null>(null);
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
   const [hostOnlyNotice, setHostOnlyNotice] = useState(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isFallbackFullscreen, setIsFallbackFullscreen] = useState(false);
+  const [fullscreenReactionsOpen, setFullscreenReactionsOpen] = useState(false);
 
   const myIdRef = useRef<string>(randomUuid());
   const channelRef = useRef<RealtimeChannel | null>(null);
   const isSubscribedRef = useRef(false);
+  const videoContainerRef = useRef<FullscreenDiv | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const videoUrlRef = useRef<string | null>(null);
@@ -229,6 +246,7 @@ export function WatchPage() {
   const pickedForHostHashRef = useRef<string | null>(null);
   const followingRef = useRef(false);
   const chatOpenRef = useRef(true);
+  const isFullscreenRef = useRef(false);
   const guestNameRef = useRef('Web guest');
 
   const lastEpochRef = useRef<number>(-Infinity);
@@ -252,9 +270,12 @@ export function WatchPage() {
   const reactionSlotRef = useRef(0);
   const reactionTimersRef = useRef<number[]>([]);
 
+  const isFullscreen = isNativeFullscreen || isFallbackFullscreen;
+
   followingRef.current = following;
   videoFileRef.current = videoFile;
   chatOpenRef.current = chatOpen;
+  isFullscreenRef.current = isFullscreen;
   guestNameRef.current = normalizeGuestName(guestNameInput);
 
   const openInLumenHref = `intent://lumen-web-zeta.vercel.app/watch/?room=${code}#Intent;scheme=https;package=com.aistudio.lumen.xkrqmp;end`;
@@ -371,7 +392,7 @@ export function WatchPage() {
 
   const appendChatMessage = useCallback((msg: ChatMessage) => {
     setMessages((prev) => [...prev, msg].slice(-MAX_CHAT_HISTORY));
-    if (!chatOpenRef.current) {
+    if (!chatOpenRef.current || isFullscreenRef.current) {
       setPreviewMessage(msg);
       if (previewTimerRef.current !== null) {
         window.clearTimeout(previewTimerRef.current);
@@ -1068,6 +1089,92 @@ export function WatchPage() {
     spawnFloatingReaction(kind);
   };
 
+  const exitFullscreen = useCallback(() => {
+    const doc = document as FullscreenDoc;
+    setIsFallbackFullscreen(false);
+    setFullscreenReactionsOpen(false);
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) {
+        void doc.exitFullscreen().catch(() => {});
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
+      }
+    }
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    if (isFullscreen) {
+      exitFullscreen();
+      return;
+    }
+
+    const container = videoContainerRef.current;
+    const doc = document as FullscreenDoc;
+    if (!container) return;
+
+    setFullscreenReactionsOpen(false);
+
+    const canNative =
+      (doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled ?? true) &&
+      (typeof container.requestFullscreen === 'function' ||
+        typeof container.webkitRequestFullscreen === 'function');
+
+    if (!canNative) {
+      setIsFallbackFullscreen(true);
+      return;
+    }
+
+    try {
+      if (typeof container.requestFullscreen === 'function') {
+        await container.requestFullscreen();
+      } else if (typeof container.webkitRequestFullscreen === 'function') {
+        await container.webkitRequestFullscreen();
+      } else {
+        setIsFallbackFullscreen(true);
+      }
+    } catch {
+      setIsFallbackFullscreen(true);
+    }
+  }, [exitFullscreen, isFullscreen]);
+
+  // Sync native fullscreen state & handle Esc in fallback fullscreen
+  useEffect(() => {
+    const doc = document as FullscreenDoc;
+    const handleFsChange = () => {
+      const active = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+      setIsNativeFullscreen(active);
+      if (!active) {
+        setFullscreenReactionsOpen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isFallbackFullscreen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsFallbackFullscreen(false);
+        setFullscreenReactionsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFallbackFullscreen]);
+
+  // Reset fullscreen when leaving watch view
+  useEffect(() => {
+    if (roomStatus !== 'connected' || !following || !videoUrl) {
+      exitFullscreen();
+    }
+  }, [roomStatus, following, videoUrl, exitFullscreen]);
+
   const toggleChat = () => {
     setChatOpen((open) => {
       const next = !open;
@@ -1080,6 +1187,18 @@ export function WatchPage() {
       }
       return next;
     });
+  };
+
+  const handlePreviewPillClick = () => {
+    if (isFullscreen) {
+      exitFullscreen();
+    }
+    setChatOpen(true);
+    setPreviewMessage(null);
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
   };
 
   const expectedHostHash = hostState?.hash ? hostState.hash.trim().toLowerCase() : '';
@@ -1198,19 +1317,30 @@ export function WatchPage() {
       ) : inWatchView && hostState ? (
         <div
           className={`grid grid-cols-1 gap-5 ${
-            chatOpen ? 'lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start' : ''
+            chatOpen && !isFullscreen ? 'lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start' : ''
           }`}
         >
           {/* Video + Reactions column */}
           <div className="min-w-0 space-y-4">
-            <div className="relative overflow-hidden rounded-[20px] border border-subtle-outline bg-black">
+            <div
+              ref={videoContainerRef}
+              className={
+                isFallbackFullscreen
+                  ? 'fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-all duration-150'
+                  : isNativeFullscreen
+                    ? 'relative flex h-full w-full items-center justify-center overflow-hidden bg-black'
+                    : 'relative overflow-hidden rounded-[20px] border border-subtle-outline bg-black transition-all duration-150'
+              }
+            >
               {videoUrl && (
                 <video
                   key={videoUrl}
                   ref={videoRef}
                   src={videoUrl}
                   controls
+                  controlsList="nofullscreen"
                   playsInline
+                  onDoubleClick={(e) => e.preventDefault()}
                   onLoadedMetadata={() => {
                     if (followingRef.current) {
                       applyPlaybackState(latestSyncStateRef.current);
@@ -1220,15 +1350,85 @@ export function WatchPage() {
                   onPause={() => handleVideoUserAction('pause')}
                   onSeeked={() => handleVideoUserAction('seek')}
                   onRateChange={() => handleVideoUserAction('rate')}
-                  className="block max-h-[75vh] w-full bg-black"
+                  className={
+                    isFullscreen
+                      ? 'block h-full w-full bg-black object-contain'
+                      : 'block max-h-[75vh] w-full bg-black'
+                  }
                 />
+              )}
+
+              {/* Top-right video container controls (reactions toggle in fullscreen + fullscreen toggle) */}
+              <div
+                className={`absolute z-30 flex items-center gap-2 ${
+                  isFallbackFullscreen
+                    ? 'top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))]'
+                    : 'top-3 right-3'
+                }`}
+              >
+                {isFullscreen && (
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenReactionsOpen((open) => !open)}
+                    aria-label="Reactions"
+                    aria-expanded={fullscreenReactionsOpen}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-150 ${
+                      fullscreenReactionsOpen
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-white/15 bg-black/70 text-white hover:bg-black/90'
+                    }`}
+                  >
+                    <Smiley size={20} weight="bold" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white backdrop-blur-md transition-colors duration-150 hover:bg-black/90"
+                >
+                  {isFullscreen ? (
+                    <CornersIn size={20} weight="bold" />
+                  ) : (
+                    <CornersOut size={20} weight="bold" />
+                  )}
+                </button>
+              </div>
+
+              {/* Fullscreen reaction pill bar */}
+              {isFullscreen && fullscreenReactionsOpen && (
+                <div
+                  role="group"
+                  aria-label="Reactions"
+                  className={`absolute z-30 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/85 px-2 py-1 shadow-xl backdrop-blur-md transition-all duration-150 ${
+                    isFallbackFullscreen
+                      ? 'top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)] right-[max(0.75rem,env(safe-area-inset-right))]'
+                      : 'top-16 right-3'
+                  }`}
+                >
+                  {REACTIONS.map((item) => (
+                    <button
+                      key={item.kind}
+                      type="button"
+                      onClick={() => handleSendReaction(item.kind)}
+                      aria-label={item.label}
+                      title={item.label}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform duration-150 hover:scale-110 hover:bg-white/10 active:scale-95"
+                    >
+                      {item.emoji}
+                    </button>
+                  ))}
+                </div>
               )}
 
               {/* Host-only playback control notice */}
               {hostOnlyNotice && (
                 <div
                   role="status"
-                  className="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-subtle-outline bg-bg/90 px-4 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur-md"
+                  className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 rounded-full border border-subtle-outline bg-bg/90 px-4 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur-md ${
+                    isFallbackFullscreen ? 'top-[max(1rem,env(safe-area-inset-top))]' : 'top-4'
+                  }`}
                 >
                   Only the host can control playback
                 </div>
@@ -1253,12 +1453,16 @@ export function WatchPage() {
                 ))}
               </div>
 
-              {/* New-message preview pill when chat is closed */}
-              {!chatOpen && previewMessage && (
+              {/* New-message preview pill when chat is closed or in fullscreen */}
+              {(!chatOpen || isFullscreen) && previewMessage && (
                 <button
                   type="button"
-                  onClick={toggleChat}
-                  className="absolute right-3 bottom-14 z-20 flex max-w-[260px] items-center gap-2 rounded-full border border-subtle-outline bg-bg/90 px-3.5 py-2 text-left text-xs text-ink shadow-lg backdrop-blur-md transition-all duration-150 hover:border-accent"
+                  onClick={handlePreviewPillClick}
+                  className={`absolute z-20 flex max-w-[260px] items-center gap-2 rounded-full border border-subtle-outline bg-bg/90 px-3.5 py-2 text-left text-xs text-ink shadow-lg backdrop-blur-md transition-all duration-150 hover:border-accent ${
+                    isFallbackFullscreen
+                      ? 'right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+env(safe-area-inset-bottom))]'
+                      : 'right-3 bottom-14'
+                  }`}
                 >
                   <span className="shrink-0 font-semibold text-accent">{previewMessage.name}:</span>
                   <span className="truncate">{previewMessage.text}</span>
@@ -1309,8 +1513,8 @@ export function WatchPage() {
             </div>
           </div>
 
-          {/* People + Chat panel (beside video on wide screens, below on phones) */}
-          {chatOpen && (
+          {/* People + Chat panel (beside video on wide screens, below on phones; hidden in fullscreen) */}
+          {chatOpen && !isFullscreen && (
             <aside className="flex flex-col rounded-[20px] border border-subtle-outline bg-surface-low transition-all duration-150">
               <div className="border-b border-subtle-outline px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
