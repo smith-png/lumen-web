@@ -11,22 +11,496 @@
 <link rel="icon" type="image/png" href="/assets/aistudio/lumen-icon-transparent_222c4f2b.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,800&family=Manrope:wght@400;700&family=Syne:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{--k:#000;--p:#9B6BFF;--w:#EDEAF5;--s:#17141f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{
+  --k:#000;
+  --p:#9B6BFF;
+  --w:#EDEAF5;
+  --s:#17141f;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --spring-soft:cubic-bezier(.22,1.28,.36,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:clip;max-width:100%}
 body{background:var(--k);color:var(--w);font:400 15px/1.5 Manrope,system-ui,sans-serif}
-main{max-width:1000px;margin:auto;padding:12px 12px 40px;display:grid;gap:12px;grid-template-columns:repeat(6,1fr)}
-main>*{grid-column:1/-1;min-width:0;border-radius:36px;background:var(--s);padding:26px 22px}
-@media(min-width:760px){.half-w{grid-column:span 3}.third{grid-column:span 2}}
+main{max-width:1040px;margin:auto;padding:0 0 40px;display:grid;gap:0;grid-template-columns:minmax(0,1fr)}
+main>*{grid-column:1/-1;min-width:0;border-radius:0;background:none;padding:40px 16px 0}
+@media(min-width:760px){
+  main{grid-template-columns:repeat(2,minmax(0,1fr))}
+  main>.half-w{grid-column:span 1;display:flex;flex-direction:column}
+  .half-w p{margin-bottom:18px}
+}
 h1{font:500 clamp(72px,22vw,190px)/1 Syne,sans-serif;letter-spacing:-.04em}
 h2{font:800 clamp(28px,6vw,40px)/1.05 "DM Sans",sans-serif;letter-spacing:-.03em;margin-bottom:10px}
-header{background:var(--p);color:var(--k);font-weight:700}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
-.pills span,.pills a,.pills button{border-radius:99px;padding:8px 14px;background:var(--k);color:var(--w);font:700 13px Manrope,sans-serif;border:0;text-decoration:none}
-button{cursor:pointer}
-.sw button{width:46px;height:46px;border:3px solid var(--k);background:var(--c)}
-.sw button[aria-pressed=true]{border-color:var(--w)}
+header{background:var(--p);color:var(--k);font-weight:700;transition:background-color .28s var(--ease-out)}
+main>header{background:var(--p);padding:48px 20px 32px}
+.get{
+  display:inline-block;margin-top:18px;padding:14px 22px;border-radius:16px;
+  background:var(--k);color:var(--w);text-decoration:none;
+  transition:transform .22s var(--spring),opacity .18s ease;
+}
+.get:hover{transform:translateY(-2px)}
+.get:active{transform:scale(.96)}
+.apk{font-size:13px;margin-top:10px}
+button{
+  cursor:pointer;
+  transition:transform .2s var(--spring),opacity .18s ease,background-color .22s ease,color .22s ease,border-color .22s ease;
+}
+button:active{transform:scale(.95)}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+
+/* ======================== TABLET MOCKUP SHOWCASE ======================== */
+main>#mockups{padding:28px 0 0}
+.m-track{
+  display:flex;gap:16px;
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:16px;
+  padding:6px 16px 14px;
+  scrollbar-width:none;-ms-overflow-style:none;
+  touch-action:pan-x pan-y;
+  cursor:grab;
+  user-select:none;
+}
+.m-track::-webkit-scrollbar{display:none}
+.m-track.is-dragging{scroll-snap-type:none;scroll-behavior:auto;cursor:grabbing}
+.m-slide{
+  flex:0 0 calc(100% - 62px);
+  scroll-snap-align:start;
+  min-width:0;
+}
+@media(min-width:720px){
+  .m-slide{flex:0 0 min(680px,calc(100% - 140px))}
+}
+.tablet{
+  position:relative;
+  background:#050507;
+  border:1.5px solid rgba(255,255,255,.14);
+  border-radius:26px;
+  padding:clamp(7px,1.4vw,12px);
+  aspect-ratio:4/3;
+  display:flex;
+  box-shadow:0 22px 48px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);
+  transition:transform .32s var(--spring-soft),border-color .25s ease;
+}
+@media(min-width:540px){.tablet{aspect-ratio:16/10}}
+.tablet::before{
+  content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);
+  width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.18);
+  pointer-events:none;
+}
+.t-screen{
+  container-type:inline-size;
+  flex:1;min-width:0;min-height:0;
+  background:var(--k);
+  border-radius:17px;
+  overflow:hidden;
+  position:relative;
+  border:1px solid rgba(255,255,255,.06);
+  display:flex;
+  color:var(--w);
+}
+
+/* Mockup Carousel Dots & Arrows */
+.m-nav{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:6px 16px 0;
+}
+.m-arrow{
+  width:36px;height:36px;border-radius:99px;border:1px solid rgba(255,255,255,.12);
+  background:var(--s);color:var(--w);font:700 20px/1 Manrope,sans-serif;
+  display:grid;place-items:center;
+}
+.m-arrow:hover{border-color:color-mix(in srgb,var(--p) 65%,transparent)}
+.m-arrow:disabled{opacity:.3;cursor:default;transform:none}
+.m-dots{display:flex;align-items:center;gap:2px}
+.m-dot{
+  width:28px;height:36px;border:0;background:none;padding:0;
+  display:grid;place-items:center;
+}
+.m-dot i{
+  display:block;width:8px;height:8px;border-radius:99px;
+  background:rgba(255,255,255,.26);
+  transform:scale(1);
+  transition:transform .34s var(--spring),background-color .24s ease,opacity .2s ease;
+}
+.m-dot[aria-pressed="true"] i{
+  background:var(--p);
+  transform:scale(1.45);
+}
+.m-label{
+  text-align:center;font-size:12px;font-weight:700;opacity:.62;margin-top:4px;
+  letter-spacing:.01em;
+}
+
+/* --- Mockup 1: Home --- */
+.t-home{
+  flex-direction:column;
+  padding:clamp(10px,2.8cqw,22px);
+  gap:clamp(8px,2cqw,16px);
+}
+.th-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.th-greet{font:800 clamp(15px,3.8cqw,28px)/1.05 "DM Sans",sans-serif;letter-spacing:-.03em}
+.th-status{display:flex;align-items:center;gap:1.2cqw;font-size:clamp(9px,1.7cqw,12px);font-weight:700;opacity:.65}
+.th-grid{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:clamp(6px,1.5cqw,12px);
+}
+.th-card{
+  border:1px solid rgba(255,255,255,.07);
+  background:#110f17;
+  border-radius:clamp(10px,2.2cqw,18px);
+  padding:clamp(7px,1.8cqw,14px);
+  display:flex;flex-direction:column;justify-content:space-between;
+  text-align:left;color:var(--w);min-width:0;min-height:0;
+  position:relative;overflow:hidden;
+  transition:transform .24s var(--spring),border-color .22s ease,background-color .22s ease;
+}
+.th-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--p) 50%,transparent)}
+.th-card:active{transform:scale(.96)}
+.th-card.featured{
+  grid-column:span 2;
+  flex-direction:row;align-items:center;gap:clamp(8px,2cqw,16px);
+  background:color-mix(in srgb,var(--p) 16%,#0c0a12);
+  border-color:color-mix(in srgb,var(--p) 38%,transparent);
+}
+.th-thumb{
+  width:clamp(34px,12cqw,82px);aspect-ratio:16/10;flex:none;
+  border-radius:clamp(6px,1.3cqw,11px);overflow:hidden;position:relative;
+  background:#08070c;
+}
+.th-info{min-width:0;flex:1}
+.th-title{
+  display:block;font:800 clamp(10px,2.1cqw,15px)/1.15 "DM Sans",sans-serif;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.th-sub{
+  display:block;font-size:clamp(8px,1.6cqw,12px);opacity:.64;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.th-play{
+  width:clamp(24px,5.2cqw,38px);height:clamp(24px,5.2cqw,38px);flex:none;
+  border-radius:50%;background:var(--p);color:var(--k);
+  display:grid;place-items:center;
+}
+.th-ico{width:clamp(16px,3.6cqw,26px);height:clamp(16px,3.6cqw,26px);color:var(--p)}
+.th-mini-bars{display:flex;align-items:flex-end;gap:2.5px;height:clamp(14px,3.4cqw,24px)}
+.th-mini-bars span{flex:1;max-width:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+.th-mini-bars span.on{background:var(--p)}
+.th-tiles{display:grid;grid-template-columns:1fr 1fr;gap:2.5px;width:clamp(18px,4cqw,28px)}
+.th-tiles i{
+  aspect-ratio:1;border-radius:3px;display:grid;place-items:center;font-style:normal;
+  font:800 clamp(6px,1.2cqw,9px)/1 "DM Sans",sans-serif;
+  background:color-mix(in srgb,var(--p) 30%,#1c1926);color:var(--w);
+}
+.th-tiles i.hi{background:var(--p);color:var(--k)}
+.th-clock{font:800 clamp(12px,2.8cqw,20px)/1 "DM Sans",sans-serif;font-variant-numeric:tabular-nums;color:var(--p)}
+
+/* --- Mockup 2: Library --- */
+.t-lib{flex-direction:row}
+.tl-rail{
+  width:clamp(46px,11.5cqw,82px);flex:none;
+  background:#08070c;border-right:1px solid rgba(255,255,255,.08);
+  padding:clamp(8px,1.8cqw,14px) clamp(4px,1cqw,8px);
+  display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1.2cqw,9px);
+}
+.tl-item{
+  width:100%;padding:clamp(4px,1cqw,8px) 2px;border-radius:clamp(8px,1.5cqw,12px);
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:clamp(7px,1.35cqw,10px);font-weight:700;opacity:.58;color:var(--w);
+}
+.tl-item.active{
+  opacity:1;color:var(--p);
+  background:color-mix(in srgb,var(--p) 16%,transparent);
+}
+.tl-item svg{width:clamp(13px,2.7cqw,19px);height:clamp(13px,2.7cqw,19px)}
+.tl-main{
+  flex:1;min-width:0;display:flex;flex-direction:column;
+  padding:clamp(9px,2.3cqw,18px);gap:clamp(7px,1.6cqw,13px);
+}
+.tl-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tl-head strong{font:800 clamp(13px,3cqw,22px)/1 "DM Sans",sans-serif;letter-spacing:-.02em}
+.tl-chips{display:flex;gap:clamp(4px,.8cqw,6px)}
+.tl-chips span{
+  font-size:clamp(8px,1.5cqw,11px);font-weight:700;
+  padding:clamp(2px,.5cqw,4px) clamp(6px,1.2cqw,10px);border-radius:99px;
+  background:#15121d;color:rgba(237,234,245,.65);
+}
+.tl-chips span.on{background:var(--p);color:var(--k)}
+.tl-grid{
+  flex:1;min-height:0;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:clamp(6px,1.4cqw,11px);
+}
+.tl-vid{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
+.tl-poster{
+  flex:1;min-height:0;border-radius:clamp(7px,1.5cqw,12px);overflow:hidden;
+  position:relative;background:#14111c;border:1px solid rgba(255,255,255,.07);
+}
+.tl-poster svg{width:100%;height:100%;display:block}
+.tl-dur{
+  position:absolute;right:4px;bottom:4px;
+  padding:1px 5px;border-radius:99px;background:rgba(0,0,0,.72);
+  color:#fff;font-size:clamp(7px,1.25cqw,10px);font-weight:700;font-variant-numeric:tabular-nums;
+}
+.tl-prog{
+  position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.16);
+}
+.tl-prog i{display:block;height:100%;width:62%;background:var(--p)}
+.tl-name{
+  font-size:clamp(8.5px,1.65cqw,12px);font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* --- Mockup 3: Player --- */
+.t-player{flex-direction:row;background:#000;gap:clamp(6px,1.4cqw,10px);padding:clamp(6px,1.4cqw,10px)}
+.tp-stage{
+  flex:1.65;min-width:0;position:relative;border-radius:clamp(10px,1.8cqw,15px);
+  overflow:hidden;background:#0b0912;display:flex;flex-direction:column;justify-content:space-between;
+  padding:clamp(7px,1.6cqw,13px);
+}
+.tp-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tp-scrim{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,transparent 35%,transparent 52%,rgba(0,0,0,.84) 100%);
+}
+.tp-top,.tp-bottom{position:relative;z-index:1}
+.tp-top{display:flex;align-items:center;gap:6px;font-size:clamp(9px,1.8cqw,13px);font-weight:700}
+.tp-cc{
+  display:inline-block;margin:0 auto clamp(4px,1cqw,8px);
+  padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.72);
+  font-size:clamp(8px,1.5cqw,11px);font-weight:700;text-align:center;
+  transition:opacity .2s ease,transform .2s var(--spring-soft);
+}
+.tp-cc.is-off{opacity:0;transform:translateY(4px)}
+.tp-bottom{display:flex;flex-direction:column;gap:clamp(4px,1cqw,8px)}
+.tp-seek{display:flex;align-items:center;gap:clamp(5px,1cqw,8px);font-size:clamp(7.5px,1.4cqw,11px);font-weight:700;font-variant-numeric:tabular-nums}
+.tp-bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.22);position:relative}
+.tp-fill{
+  position:absolute;inset:0;border-radius:99px;background:var(--p);
+  transform-origin:left center;transform:scaleX(.42);
+  transition:transform .28s var(--ease-out);
+}
+.tp-knob{
+  position:absolute;top:50%;left:42%;width:clamp(9px,1.8cqw,13px);height:clamp(9px,1.8cqw,13px);
+  border-radius:50%;background:var(--p);transform:translate(-50%,-50%);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 30%,transparent);
+}
+.tp-ctrls{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2cqw,16px)}
+.tp-btn{
+  border:0;background:rgba(255,255,255,.1);color:var(--w);border-radius:50%;
+  width:clamp(22px,4.2cqw,32px);height:clamp(22px,4.2cqw,32px);
+  display:grid;place-items:center;padding:0;
+}
+.tp-btn.play{
+  width:clamp(28px,5.4cqw,40px);height:clamp(28px,5.4cqw,40px);
+  background:var(--p);color:var(--k);
+}
+.tp-btn svg{width:54%;height:54%}
+.tp-panel{
+  flex:1;min-width:0;max-width:39%;
+  background:#12101a;border:1px solid rgba(255,255,255,.08);
+  border-radius:clamp(10px,1.8cqw,15px);
+  padding:clamp(7px,1.6cqw,13px);
+  display:flex;flex-direction:column;justify-content:space-between;gap:clamp(5px,1cqw,9px);
+}
+.tp-phead{font:800 clamp(10px,2cqw,15px)/1 "DM Sans",sans-serif;display:flex;align-items:center;justify-content:space-between}
+.tp-group{display:flex;flex-direction:column;gap:4px}
+.tp-lbl{font-size:clamp(7.5px,1.4cqw,11px);opacity:.6;font-weight:700}
+.tp-seg{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:3px;
+  background:#08070c;padding:3px;border-radius:8px;
+}
+.tp-seg button{
+  border:0;background:none;color:var(--w);border-radius:6px;
+  padding:clamp(3px,.6cqw,5px) 0;font-size:clamp(7.5px,1.45cqw,11px);font-weight:700;
+}
+.tp-seg button[aria-pressed="true"]{background:var(--p);color:var(--k)}
+.tp-row{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  background:#0b0911;padding:clamp(4px,.9cqw,7px) clamp(6px,1.2cqw,9px);
+  border-radius:8px;font-size:clamp(8px,1.45cqw,11px);font-weight:700;
+}
+.tp-toggle{
+  width:clamp(22px,4cqw,32px);height:clamp(12px,2.2cqw,18px);
+  border-radius:99px;background:rgba(255,255,255,.18);border:0;padding:2px;
+  display:flex;align-items:center;
+}
+.tp-toggle i{
+  display:block;width:clamp(8px,1.6cqw,14px);height:clamp(8px,1.6cqw,14px);
+  border-radius:50%;background:var(--w);
+  transition:transform .26s var(--spring);
+}
+.tp-toggle[aria-pressed="true"]{background:var(--p)}
+.tp-toggle[aria-pressed="true"] i{transform:translateX(calc(100% - 2px));background:var(--k)}
+
+/* --- Mockup 4: Nearby Share --- */
+.t-share{
+  padding:clamp(10px,2.6cqw,22px);
+  gap:clamp(10px,2.4cqw,20px);
+  align-items:center;
+}
+.ts-radar{
+  flex:1.05;height:100%;position:relative;display:grid;place-items:center;min-width:0;
+}
+.ts-rings{
+  position:relative;width:min(82%,40cqw);aspect-ratio:1;
+  display:grid;place-items:center;
+}
+.ts-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--p) 38%,transparent);
+  animation:ring-pulse 4.2s var(--ease-out) infinite;
+}
+.ts-ring.r2{inset:16%;border-color:color-mix(in srgb,var(--p) 52%,transparent);animation-delay:1.4s}
+.ts-ring.r3{inset:32%;border-color:color-mix(in srgb,var(--p) 68%,transparent);animation-delay:2.8s}
+@keyframes ring-pulse{
+  0%{transform:scale(.92);opacity:.85}
+  70%{transform:scale(1.08);opacity:.22}
+  100%{transform:scale(.92);opacity:.85}
+}
+.ts-me{
+  position:relative;z-index:2;
+  width:clamp(38px,9cqw,62px);height:clamp(38px,9cqw,62px);border-radius:50%;
+  background:color-mix(in srgb,var(--p) 22%,#110f17);
+  border:2px solid var(--p);
+  display:grid;place-items:center;color:var(--p);
+}
+.ts-me svg{width:52%;height:52%}
+.ts-me-lbl{
+  position:absolute;bottom:2%;left:50%;transform:translateX(-50%);
+  font-size:clamp(8px,1.5cqw,11px);font-weight:700;opacity:.72;white-space:nowrap;
+}
+.ts-peer{
+  position:absolute;top:11%;right:9%;z-index:2;
+  display:flex;align-items:center;gap:4px;
+  background:#14121b;border:1px solid color-mix(in srgb,var(--p) 45%,transparent);
+  padding:2px 7px 2px 3px;border-radius:99px;
+  font-size:clamp(7.5px,1.4cqw,10.5px);font-weight:700;
+}
+.ts-peer i{
+  width:clamp(14px,3cqw,20px);height:clamp(14px,3cqw,20px);border-radius:50%;
+  background:var(--p);color:var(--k);display:grid;place-items:center;font-style:normal;
+  font-size:clamp(7px,1.3cqw,10px);font-weight:800;
+}
+.ts-tiles{
+  flex:1;height:100%;min-width:0;
+  display:flex;flex-direction:column;justify-content:center;gap:clamp(7px,1.6cqw,13px);
+}
+.ts-tile{
+  border-radius:clamp(12px,2.4cqw,18px);
+  padding:clamp(9px,2.2cqw,16px);
+  border:1px solid rgba(255,255,255,.1);
+  background:#14121b;color:var(--w);
+  display:flex;align-items:center;gap:clamp(8px,1.8cqw,14px);
+  text-align:left;
+}
+.ts-tile.send{background:var(--p);color:var(--k);border-color:transparent}
+.ts-tile.active-rx{border-color:var(--p);background:color-mix(in srgb,var(--p) 15%,#14121b)}
+.ts-ticon{
+  width:clamp(24px,5.2cqw,38px);height:clamp(24px,5.2cqw,38px);flex:none;
+  border-radius:clamp(8px,1.6cqw,12px);
+  background:rgba(0,0,0,.18);display:grid;place-items:center;
+}
+.ts-tile:not(.send) .ts-ticon{background:color-mix(in srgb,var(--p) 18%,#09080d);color:var(--p)}
+.ts-ticon svg{width:56%;height:56%}
+.ts-tile strong{display:block;font:800 clamp(11px,2.3cqw,16px)/1.1 "DM Sans",sans-serif}
+.ts-tile span{display:block;font-size:clamp(8px,1.45cqw,11px);opacity:.78;margin-top:2px}
+
+/* --- Mockup 5: Timers --- */
+.t-timers{position:relative;display:grid;place-items:center;background:#050507}
+.tt-scrim{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.18),rgba(0,0,0,.52));
+}
+.tt-ui{
+  position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;
+  gap:clamp(4px,1.2cqw,10px);text-align:center;padding:12px;
+}
+.tt-clock{
+  font:800 clamp(38px,12.5cqw,92px)/.95 "DM Sans",sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:-.05em;
+  color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.55);
+}
+.tt-scene{
+  font-size:clamp(10px,2cqw,15px);font-weight:700;color:rgba(255,255,255,.92);
+  text-shadow:0 2px 10px rgba(0,0,0,.7);
+}
+.tt-actions{display:flex;align-items:center;gap:clamp(6px,1.4cqw,10px);margin-top:2px}
+.tt-btn{
+  border:0;border-radius:99px;
+  padding:clamp(5px,1cqw,8px) clamp(12px,2.4cqw,18px);
+  background:var(--p);color:var(--k);
+  font:700 clamp(9px,1.7cqw,13px)/1 Manrope,sans-serif;
+}
+.tt-next{
+  border:1px solid rgba(255,255,255,.26);border-radius:99px;
+  padding:clamp(5px,1cqw,8px) clamp(10px,2cqw,14px);
+  background:rgba(0,0,0,.45);color:#fff;
+  font:700 clamp(9px,1.7cqw,13px)/1 Manrope,sans-serif;
+  backdrop-filter:blur(6px);
+}
+
+/* ======================== ANIMATED SIX-SCENE BACKDROPS ======================== */
+.scenes-host{position:absolute;inset:0;overflow:hidden;z-index:0}
+.scene{
+  position:absolute;inset:0;opacity:0;pointer-events:none;
+  transition:opacity .95s var(--ease-out);
+  will-change:opacity;
+}
+.scene.is-active{opacity:1;z-index:1}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene .d-slow,.scene .d-med,.scene .d-fast,.scene .d-twinkle,.scene .d-float,.scene .d-aurora{
+  animation-play-state:paused;
+}
+.scene.is-active .d-slow,
+.scene.is-leaving .d-slow{animation:drift-slow 24s ease-in-out infinite alternate;animation-play-state:running}
+.scene.is-active .d-med,
+.scene.is-leaving .d-med{animation:drift-med 18s ease-in-out infinite alternate;animation-play-state:running}
+.scene.is-active .d-fast,
+.scene.is-leaving .d-fast{animation:drift-fast 13s ease-in-out infinite alternate;animation-play-state:running}
+.scene.is-active .d-float,
+.scene.is-leaving .d-float{animation:float-bob 12s ease-in-out infinite alternate;animation-play-state:running}
+.scene.is-active .d-twinkle,
+.scene.is-leaving .d-twinkle{animation:twinkle 5.5s ease-in-out infinite alternate;animation-play-state:running}
+.scene.is-active .d-twinkle.t2,
+.scene.is-leaving .d-twinkle.t2{animation-delay:-2.6s}
+.scene.is-active .d-aurora,
+.scene.is-leaving .d-aurora{animation:aurora-sway 14s ease-in-out infinite alternate;animation-play-state:running}
+.scene.is-active .d-aurora.a2,
+.scene.is-leaving .d-aurora.a2{animation-duration:18s;animation-delay:-5s}
+
+@keyframes drift-slow{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,0,0)}}
+@keyframes drift-med{from{transform:translate3d(18px,0,0)}to{transform:translate3d(-18px,0,0)}}
+@keyframes drift-fast{from{transform:translate3d(-24px,0,0)}to{transform:translate3d(24px,0,0)}}
+@keyframes float-bob{from{transform:translate3d(0,5px,0) scale(1)}to{transform:translate3d(0,-6px,0) scale(1.04)}}
+@keyframes twinkle{from{opacity:.32}to{opacity:1}}
+@keyframes aurora-sway{
+  0%{transform:translate3d(-18px,4px,0) skewX(-5deg) scaleY(.96);opacity:.65}
+  50%{transform:translate3d(10px,-6px,0) skewX(4deg) scaleY(1.06);opacity:.95}
+  100%{transform:translate3d(22px,2px,0) skewX(-3deg) scaleY(.98);opacity:.72}
+}
+
+/* Pause off-screen animations globally */
+[data-paused="true"] .scene *,
+[data-paused="true"] .ts-ring,
+[data-paused="true"] *{
+  animation-play-state:paused !important;
+}
+
+/* ======================== EXISTING DEMOS + FLUID MOTION ======================== */
 #wt{padding:8px;background:var(--p)}
 #wt h2{color:var(--k);padding:16px 14px 0}
+main>#wt{background:var(--p);padding:8px;margin-top:40px;border-radius:36px;transition:background-color .28s var(--ease-out)}
+#wt .note{color:var(--k);padding:0 14px 12px;font-weight:700}
 #stage{height:min(52vh,420px);min-height:280px;position:relative;overflow:hidden;touch-action:pan-y;cursor:ew-resize;user-select:none;border-radius:30px}
 .half{position:absolute;inset:0;background:var(--k);color:var(--p)}
 .half.b{background:var(--p);color:var(--k);clip-path:inset(50% 0 0 0)}
@@ -34,77 +508,491 @@ button{cursor:pointer}
 .time{position:absolute;inset:0;display:grid;place-items:center;font:800 min(28vw,220px)/1 "DM Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.06em}
 .who{position:absolute;left:20px;font-weight:700}.a .who{top:16px}.b .who{bottom:16px}
 #line{position:absolute;top:50%;height:4px;margin-top:-2px;left:0;background:var(--w)}
-.fly{position:absolute;top:50%;font-size:96px;translate:-50% -50%;animation:hit 3s forwards;pointer-events:none}
+.fly{position:absolute;top:50%;font-size:96px;translate:-50% -50%;animation:hit 3s forwards;pointer-events:none;width:170px;height:170px;display:grid;place-items:center}
 @keyframes hit{0%{scale:2.4;opacity:0}7%{scale:1;opacity:1}85%{opacity:1}100%{opacity:0}}
 #react{display:flex;justify-content:center;gap:2px;background:var(--k);border-radius:99px;padding:6px;margin-top:8px}
-#react button{flex:1;max-width:64px;min-width:0;background:none;border:0;color:var(--w);font:700 24px Manrope,sans-serif;padding:4px 0;border-radius:99px}
-#play{font-size:14px!important;background:var(--s)!important}
-:focus-visible{outline:3px solid var(--w);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.fly{animation-name:gone}@keyframes gone{90%{opacity:1}100%{opacity:0}}}
-main{max-width:1040px;padding:0 0 40px;gap:0;grid-template-columns:minmax(0,1fr)}
-main>*{grid-column:1/-1;border-radius:0;background:none;padding:40px 16px 0}
-@media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}main>.half-w{grid-column:span 1;display:flex;flex-direction:column}.half-w p{margin-bottom:18px}}
-main>header{background:var(--p);padding:48px 20px 32px}
-main>#wt{background:var(--p);padding:8px;margin-top:40px;border-radius:36px}
-#wt .note{color:var(--k);padding:0 14px 12px;font-weight:700}
-.apk{font-size:13px;margin-top:10px}
-#yours{background:none}
+#react button{flex:1;max-width:64px;min-width:0;background:none;border:0;color:var(--w);font:700 24px Manrope,sans-serif;padding:4px 0;border-radius:99px;height:52px;display:grid;place-items:center}
+#react button svg{display:block}
+#play{font-size:14px!important;background:var(--s)!important;height:52px}
+
 .demo{border-radius:30px;margin-top:18px;background:var(--s);position:relative;overflow:hidden;user-select:none}
-.tabs{display:flex;margin-top:10px;border-bottom:2px solid var(--s)}
-.tabs button{flex:1;background:none;border:0;border-bottom:4px solid transparent;color:var(--w);font:700 16px Manrope;padding:12px}
-.tabs button[aria-pressed=true]{border-color:var(--p)}
-#scr{height:300px;display:grid;place-items:center;touch-action:pan-y;transition:.35s;cursor:pointer}
-#scr.mini{height:110px;width:55%;margin-left:45%}
+.tabs{position:relative;display:flex;margin-top:10px;border-bottom:2px solid var(--s)}
+.tabs button{
+  position:relative;z-index:1;flex:1;background:none;border:0;color:var(--w);
+  font:700 16px Manrope;padding:12px;opacity:.72;
+  transition:opacity .2s ease,transform .2s var(--spring),color .2s ease;
+}
+.tabs button[aria-pressed="true"]{opacity:1}
+.tab-ind{
+  position:absolute;left:0;bottom:-2px;height:4px;width:100px;border-radius:99px;
+  background:var(--p);transform-origin:left center;pointer-events:none;
+  transition:transform .38s var(--spring),background-color .28s ease;
+}
+
+/* Player + Mini Player Stage */
+.scr-stage{
+  position:relative;height:300px;margin-top:18px;border-radius:30px;
+  background:#0d0b14;border:1px solid rgba(255,255,255,.06);overflow:hidden;
+}
+.scr-bg{
+  position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px;
+  padding:20px;opacity:0;transform:scale(.96);pointer-events:none;
+  transition:opacity .28s var(--ease-out),transform .34s var(--spring-soft);
+}
+.scr-bg span{font:800 17px/1.2 "DM Sans",sans-serif;color:var(--w)}
+.scr-bg small{font-size:13px;opacity:.58}
+.scr-stage.is-mini .scr-bg{opacity:1;transform:none}
+#scr{
+  margin-top:0;height:300px;width:100%;display:grid;place-items:center;
+  touch-action:pan-y;cursor:pointer;position:relative;z-index:1;
+}
+#scr.mini{
+  position:absolute;right:12px;bottom:12px;
+  height:112px;width:min(240px,58%);
+  border-radius:22px;
+  box-shadow:0 16px 34px rgba(0,0,0,.72);
+  border:1px solid color-mix(in srgb,var(--p) 42%,rgba(255,255,255,.1));
+}
 #scr,#sky{container-type:inline-size}
-#scr b,#sky b{font:800 min(26cqw,150px)/1 "DM Sans";letter-spacing:-.05em}
-#hrs{font:800 min(22vw,110px)/1 "DM Sans";letter-spacing:-.05em}
-.mini b{font-size:32px!important}.mini span{display:none}
-#cc{position:absolute;bottom:22px}
-#pl{position:absolute;left:0;bottom:0;height:6px;background:var(--p)}
+#scr b,#sky b{font:800 min(26cqw,150px)/1 "DM Sans";letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.mini b{font-size:32px!important}
+.mini span{opacity:0;pointer-events:none}
+#cc{position:absolute;bottom:22px;transition:opacity .22s ease,transform .28s var(--spring-soft)}
+#cc[hidden]{display:block!important;opacity:0;transform:translate3d(0,8px,0);pointer-events:none}
+#pl{
+  position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--p);
+  transform-origin:left center;transform:scaleX(0);
+  transition:transform .28s var(--ease-out),background-color .28s ease;
+}
+
+/* Shelf */
 #shelf{display:grid;gap:8px;padding:8px;grid-template-columns:repeat(3,1fr)}
-#shelf>div{font-weight:700;font-size:13px;min-width:0}#shelf small{display:block;font-weight:400;opacity:.65}
+#shelf>div{font-weight:700;font-size:13px;min-width:0}
+#shelf small{display:block;font-weight:400;opacity:.65}
 #shelf i{display:block;position:relative;height:80px;border-radius:18px;margin-bottom:6px;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--x),var(--y))}
 #shelf i::after{content:attr(data-d);position:absolute;right:8px;bottom:6px;padding:1px 7px;border-radius:99px;background:#000a;color:#fff;font:700 11px Manrope;font-style:normal}
 #shelf i::before{content:"";position:absolute;inset:55% -20% -30%;border-radius:50% 50% 0 0;background:#0005}
-#shelf.list{grid-template-columns:1fr}.list div{display:flex;gap:14px;align-items:center}.list i{flex:none;width:72px;height:44px!important;margin:0!important}
-.list i::after{display:none}
-#shelf.card{grid-template-columns:1fr 1fr}.card i{height:150px!important}
+#shelf.list{grid-template-columns:1fr}
+#shelf.list>div{display:flex;gap:14px;align-items:center}
+#shelf.list i{flex:none;width:72px;height:44px!important;margin:0!important}
+#shelf.list i::after{display:none}
+#shelf.card{grid-template-columns:1fr 1fr}
+#shelf.card i{height:150px!important}
+
+/* Share */
 .share{display:grid;grid-template-columns:1fr 1fr;min-height:260px}
 .share>div{padding:16px;display:flex;flex-direction:column;gap:10px}
-#theirs{background:var(--p);color:var(--k);font-weight:700}
+#theirs{background:var(--p);color:var(--k);font-weight:700;transition:background-color .28s var(--ease-out)}
 .share button,.got{border:0;border-radius:16px;padding:16px;font:700 15px Manrope;background:var(--k);color:var(--w)}
-.got{background:linear-gradient(90deg,var(--k) 50%,#444 50%) right/200%;animation:fill 1.4s forwards}
-@keyframes fill{to{background-position:left}}
-#sky{height:360px;display:grid;place-items:center;color:#fff;touch-action:pan-y;transition:background .5s;text-shadow:0 2px 16px #0008}
+.share button{transition:transform .2s var(--spring),opacity .26s ease}
+.share button.is-sent{opacity:.28;transform:scale(.96);pointer-events:none}
+.got{
+  position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  animation:got-in .42s var(--spring) backwards;
+}
+.got-fill{
+  position:absolute;inset:0;background:rgba(255,255,255,.16);
+  transform-origin:left center;transform:scaleX(0);
+  animation:got-bar 1.15s var(--ease-out) forwards;pointer-events:none;
+}
+.got span,.got small{position:relative;z-index:1}
+.got small{font-size:11px;opacity:.75;transition:opacity .25s ease}
+@keyframes got-in{from{opacity:0;transform:translate3d(-22px,4px,0) scale(.92)}}
+@keyframes got-bar{0%{transform:scaleX(0);opacity:1}80%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+
+/* Sky demo */
+#sky{height:360px;display:grid;place-items:center;color:#fff;touch-action:pan-y;text-shadow:0 2px 16px #0008;cursor:pointer}
+#sky b,#sn{position:relative;z-index:2}
 #sn{position:absolute;bottom:16px;font-weight:700}
+
+/* 2048 */
 .score{display:flex;gap:8px;align-items:center;margin-top:18px;max-width:420px}
 .score span{background:var(--s);border-radius:16px;padding:8px 16px;font-weight:700;position:relative}
 .score button{margin-left:auto;border:0;border-radius:99px;padding:10px 16px;background:var(--s);color:var(--w);font:700 13px Manrope}
 #gain{position:absolute;right:8px;top:0;font-style:normal;color:var(--p);opacity:0}
-#gain.go{animation:rise .6s ease-out}@keyframes rise{from{opacity:1}to{opacity:0;translate:0 -26px}}
+#gain.go{animation:rise .6s ease-out}
+@keyframes rise{from{opacity:1}to{opacity:0;translate:0 -26px}}
 #board{--g:8px;--c:calc((100cqw - 5*var(--g))/4);container-type:inline-size;width:100%;max-width:420px;aspect-ratio:1;touch-action:none;margin-top:10px!important}
 .cell,.tile{position:absolute;width:var(--c);height:var(--c);left:var(--g);top:var(--g);border-radius:18px;translate:calc(var(--x)*(var(--c) + var(--g))) calc(var(--y)*(var(--c) + var(--g)))}
 .cell{background:var(--k)}
 .tile{transition:translate .14s cubic-bezier(.2,.8,.3,1)}
 .tile b{display:grid;place-items:center;width:100%;height:100%;border-radius:18px;font:800 min(9cqw,32px) "DM Sans";background:color-mix(in srgb,var(--p) var(--m),var(--k));color:var(--t)}
-.tile.new b{animation:born .18s .08s backwards}@keyframes born{from{scale:0;opacity:0}}
-.tile.merged b{animation:pop .22s .1s}@keyframes pop{45%{scale:1.16;filter:brightness(1.3)}}
+.tile.new b{animation:born .18s .08s backwards}
+@keyframes born{from{scale:0;opacity:0}}
+.tile.merged b{animation:pop .22s .1s}
+@keyframes pop{45%{scale:1.16;filter:brightness(1.3)}}
 #over{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#000c;font:800 28px "DM Sans";animation:born2 .3s .2s backwards}
-#over[hidden]{display:none}@keyframes born2{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile b,#over,#gain.go{animation:none!important}}
-#hrs{display:block;margin-top:12px;color:var(--p)}
+#over[hidden]{display:none}
+@keyframes born2{from{opacity:0}}
+
+/* Wellbeing bar chart */
+#hrs{
+  display:block;margin-top:12px;color:var(--p);
+  font:800 min(22vw,110px)/1 "DM Sans";letter-spacing:-.05em;
+  font-variant-numeric:tabular-nums;
+  transition:color .28s var(--ease-out);
+}
+#hrs.pop{animation:hrs-pop .32s var(--spring)}
+@keyframes hrs-pop{from{opacity:.45;transform:translate3d(0,8px,0) scale(.96)}to{opacity:1;transform:none}}
 #bars{display:flex;align-items:flex-end;gap:6px;height:180px}
-#bars button{flex:1;border:0;border-radius:12px;background:var(--s)}#bars button[aria-pressed=true]{background:var(--p)}
-.sw{display:flex;gap:10px;margin-top:18px}.sw button{border-radius:50%}
-#react button svg{display:block}#react button{height:52px;display:grid;place-items:center}#react #play{height:52px}#react button{font-size:24px}
-.fly{width:170px;height:170px;display:grid;place-items:center}
-.get{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:16px;background:var(--k);color:var(--w);text-decoration:none}footer a{color:var(--w)}
+#bars button{
+  flex:1;height:100%;padding:0;border:0;background:none;
+  display:flex;align-items:flex-end;
+}
+#bars button:active{transform:scale(.96,.94)}
+.bar-box{
+  width:100%;height:var(--h);border-radius:12px;overflow:hidden;
+  transform:translateZ(0);
+}
+.bar-fill{
+  display:block;width:100%;height:100%;border-radius:12px;background:var(--s);
+  transform-origin:bottom center;
+  transform:scaleY(0);
+  transition:transform .56s var(--spring),background-color .24s ease;
+  transition-delay:var(--d,0ms);
+}
+#bars.is-in .bar-fill{transform:scaleY(1)}
+#bars button[aria-pressed="true"] .bar-fill{
+  background:var(--p);
+  transition-delay:0ms;
+}
+
+/* Swatches */
+#yours{background:none}
+.sw{display:flex;gap:10px;margin-top:18px}
+.sw button{width:46px;height:46px;border:3px solid var(--k);background:var(--c);border-radius:50%;transition:transform .24s var(--spring),border-color .2s ease}
+.sw button[aria-pressed="true"]{border-color:var(--w);transform:scale(1.1)}
+footer a{color:var(--w)}
+
+@media (prefers-reduced-motion:reduce){
+  .fly{animation-name:gone}
+  @keyframes gone{90%{opacity:1}100%{opacity:0}}
+  .tile,.tab-ind,#pl,.bar-fill,.tp-fill,.tp-toggle i,.m-dot i,.tablet,.scr-bg,#cc{transition:none!important}
+  .tile b,#over,#gain.go,.got,.got-fill,#hrs.pop,.ts-ring,
+  .scene .d-slow,.scene .d-med,.scene .d-fast,.scene .d-twinkle,.scene .d-float,.scene .d-aurora{
+    animation:none!important;
+  }
+  .scene{transition:opacity .15s linear}
+  .bar-fill{transform:scaleY(1)!important}
+}
 </style>
 </head>
 <body>
 <main>
 <header><h1>lumen</h1><p>Your videos, music and time, in one Android app. Everything below works, so touch it.</p><a class="get" href="https://github.com/smith-png/lumen/releases/latest">Get the Android app</a><p class="apk">Free APK · Android 8 and up</p></header>
-<section class="half-w" id="player"><h2>Swipe anywhere to seek</h2><p>Swipe to seek. Tap for the mini player.</p><div id="scr" class="demo"><b id="pt">12:40</b><span id="cc">This line is a sample subtitle.</span><i id="pl"></i></div><div class="tabs" id="spd"><button aria-pressed="true">1×</button><button aria-pressed="false">1.5×</button><button aria-pressed="false">2×</button></div><div class="tabs" id="sub"><button aria-pressed="true">Subtitles on</button><button aria-pressed="false">Off</button></div></section>
+
+<section id="mockups" aria-label="Tablet app previews">
+  <div class="m-track" id="m-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Lumen tablet screens">
+
+    <!-- 1. HOME -->
+    <div class="m-slide" data-label="Home">
+      <div class="tablet">
+        <div class="t-screen t-home">
+          <div class="th-top">
+            <span class="th-greet">Hey there!</span>
+            <span class="th-status" aria-hidden="true">
+              <span>9:41</span>
+              <svg width="14" height="10" viewBox="0 0 18 12" fill="none"><rect x="1" y="2" width="13" height="8" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="4" width="8" height="4" rx="1" fill="currentColor"/><path d="M15.5 4.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+          <div class="th-grid">
+            <button type="button" class="th-card featured" data-jump="2">
+              <div class="th-thumb" aria-hidden="true">
+                <svg viewBox="0 0 120 75" width="100%" height="100%" preserveAspectRatio="none">
+                  <defs><linearGradient id="htg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6a6a1"/><stop offset="1" stop-color="#2c1e4a"/></linearGradient></defs>
+                  <rect width="120" height="75" fill="url(#htg)"/>
+                  <circle cx="84" cy="24" r="11" fill="#ffd9a0" opacity=".85"/>
+                  <path d="M0 54 Q32 38 66 52 T120 46 V75 H0Z" fill="#0d0818" opacity=".8"/>
+                </svg>
+              </div>
+              <div class="th-info">
+                <span class="th-title">Media Player</span>
+                <span class="th-sub">Goa trip · 12:40</span>
+              </div>
+              <span class="th-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8v10.4L13 8z"/></svg>
+              </span>
+            </button>
+
+            <button type="button" class="th-card" data-jump="4">
+              <span class="th-clock">25:00</span>
+              <div class="th-info">
+                <span class="th-title">Timers</span>
+                <span class="th-sub">Dawn hills</span>
+              </div>
+            </button>
+
+            <button type="button" class="th-card" data-scroll="#games">
+              <div class="th-tiles" aria-hidden="true"><i>2</i><i>4</i><i>8</i><i class="hi">16</i></div>
+              <div class="th-info">
+                <span class="th-title">Games</span>
+                <span class="th-sub">2048 &amp; cube</span>
+              </div>
+            </button>
+
+            <button type="button" class="th-card" data-jump="3">
+              <svg class="th-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>
+                <circle cx="12" cy="12" r="7" opacity=".65"/>
+                <circle cx="12" cy="12" r="10.5" opacity=".32"/>
+              </svg>
+              <div class="th-info">
+                <span class="th-title">Nearby Share</span>
+                <span class="th-sub">Send &amp; receive</span>
+              </div>
+            </button>
+
+            <button type="button" class="th-card" data-scroll="#well">
+              <div class="th-mini-bars" aria-hidden="true">
+                <span style="height:45%"></span><span style="height:70%"></span><span style="height:35%"></span><span style="height:90%"></span><span class="on" style="height:60%"></span>
+              </div>
+              <div class="th-info">
+                <span class="th-title">Wellbeing</span>
+                <span class="th-sub">3h today</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. LIBRARY -->
+    <div class="m-slide" data-label="Library">
+      <div class="tablet">
+        <div class="t-screen t-lib">
+          <aside class="tl-rail" aria-hidden="true">
+            <div class="tl-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+              <span>Home</span>
+            </div>
+            <div class="tl-item active">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg>
+              <span>Library</span>
+            </div>
+            <div class="tl-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+              <span>Timers</span>
+            </div>
+            <div class="tl-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" opacity=".6"/></svg>
+              <span>Share</span>
+            </div>
+          </aside>
+          <div class="tl-main">
+            <div class="tl-head">
+              <strong>Videos</strong>
+              <div class="tl-chips" aria-hidden="true"><span class="on">Videos</span><span>Music</span><span>Folders</span></div>
+            </div>
+            <div class="tl-grid">
+              <div class="tl-vid">
+                <div class="tl-poster">
+                  <svg viewBox="0 0 160 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="lv1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6a6a1"/><stop offset="1" stop-color="#38255c"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#lv1)"/>
+                    <circle cx="116" cy="30" r="14" fill="#ffe1b5" opacity=".88"/>
+                    <path d="M0 74 Q42 52 84 70 T160 64 V100 H0Z" fill="#0d0818" opacity=".85"/>
+                  </svg>
+                  <span class="tl-dur">12:04</span>
+                  <span class="tl-prog"><i></i></span>
+                </div>
+                <span class="tl-name">Goa trip</span>
+              </div>
+              <div class="tl-vid">
+                <div class="tl-poster">
+                  <svg viewBox="0 0 160 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="lv2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14532d"/><stop offset="1" stop-color="#0a2018"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#lv2)"/>
+                    <circle cx="80" cy="64" r="22" stroke="#a3e635" stroke-width="2" fill="none" opacity=".75"/>
+                    <line x1="80" y1="20" x2="80" y2="100" stroke="#a3e635" stroke-width="2" opacity=".45"/>
+                  </svg>
+                  <span class="tl-dur">08:31</span>
+                </div>
+                <span class="tl-name">Match day</span>
+              </div>
+              <div class="tl-vid">
+                <div class="tl-poster">
+                  <svg viewBox="0 0 160 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="lv3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7e5f"/><stop offset="1" stop-color="#123a5a"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#lv3)"/>
+                    <circle cx="52" cy="48" r="14" fill="#ffd29d" opacity=".85"/>
+                    <path d="M0 64 Q40 58 80 65 T160 62 V100 H0Z" fill="#0d2a42" opacity=".9"/>
+                  </svg>
+                  <span class="tl-dur">19:20</span>
+                </div>
+                <span class="tl-name">Coastline</span>
+              </div>
+              <div class="tl-vid">
+                <div class="tl-poster">
+                  <svg viewBox="0 0 160 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="lv4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4a8"/><stop offset="1" stop-color="#0b1030"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#lv4)"/>
+                    <path d="M18 100 L68 58 L92 58 L142 100 Z" fill="#050816" opacity=".8"/>
+                    <circle cx="62" cy="70" r="4" fill="#ff6b6b"/><circle cx="98" cy="70" r="4" fill="#ff6b6b"/>
+                  </svg>
+                  <span class="tl-dur">04:15</span>
+                </div>
+                <span class="tl-name">Night drive</span>
+              </div>
+              <div class="tl-vid">
+                <div class="tl-poster">
+                  <svg viewBox="0 0 160 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="lv5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8894a"/><stop offset="1" stop-color="#4a1942"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#lv5)"/>
+                    <path d="M0 78 C38 60, 74 88, 160 66 V100 H0Z" fill="#1b091a" opacity=".85"/>
+                  </svg>
+                  <span class="tl-dur">06:42</span>
+                </div>
+                <span class="tl-name">Dusk walk</span>
+              </div>
+              <div class="tl-vid">
+                <div class="tl-poster">
+                  <svg viewBox="0 0 160 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="lv6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#172554"/></linearGradient></defs>
+                    <rect width="160" height="100" fill="url(#lv6)"/>
+                    <path d="M0 68 L36 44 L70 62 L112 36 L160 68 V100 H0Z" fill="#0b1433" opacity=".88"/>
+                  </svg>
+                  <span class="tl-dur">11:08</span>
+                </div>
+                <span class="tl-name">Rain loops</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PLAYER -->
+    <div class="m-slide" data-label="Player">
+      <div class="tablet">
+        <div class="t-screen t-player">
+          <div class="tp-stage">
+            <svg class="tp-art" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="tpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8d6b"/><stop offset=".55" stop-color="#5d385a"/><stop offset="1" stop-color="#121e38"/></linearGradient></defs>
+              <rect width="400" height="260" fill="url(#tpg)"/>
+              <circle cx="290" cy="84" r="32" fill="#ffe4b8" opacity=".82"/>
+              <path d="M0 185 Q95 140 198 175 T400 162 V260 H0Z" fill="#0c1020" opacity=".82"/>
+              <path d="M0 210 Q140 188 260 212 T400 198 V260 H0Z" fill="#05070e" opacity=".92"/>
+            </svg>
+            <div class="tp-scrim"></div>
+            <div class="tp-top">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+              <span>Goa trip.mp4</span>
+            </div>
+            <div class="tp-bottom">
+              <div class="tp-cc" id="m-pcc">This line is a sample subtitle.</div>
+              <div class="tp-seek">
+                <span id="m-pt">12:40</span>
+                <div class="tp-bar" aria-hidden="true">
+                  <div class="tp-fill" id="m-pfill"></div>
+                  <div class="tp-knob" id="m-pknob"></div>
+                </div>
+                <span>29:50</span>
+              </div>
+              <div class="tp-ctrls">
+                <button type="button" class="tp-btn" id="m-back" aria-label="Back 10 seconds">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
+                </button>
+                <button type="button" class="tp-btn play" id="m-pplay" aria-label="Play or pause preview">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l11-7z"/></svg>
+                </button>
+                <button type="button" class="tp-btn" id="m-fwd" aria-label="Forward 10 seconds">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <aside class="tp-panel" aria-label="Player options">
+            <div class="tp-phead">
+              <span>Options</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>
+            </div>
+            <div class="tp-group">
+              <span class="tp-lbl">Playback speed</span>
+              <div class="tp-seg" id="m-pspd">
+                <button type="button" aria-pressed="true">1×</button>
+                <button type="button" aria-pressed="false">1.5×</button>
+                <button type="button" aria-pressed="false">2×</button>
+              </div>
+            </div>
+            <div class="tp-row">
+              <span>Subtitles</span>
+              <button type="button" class="tp-toggle" id="m-psub" aria-pressed="true" aria-label="Toggle subtitles"><i></i></button>
+            </div>
+            <div class="tp-row">
+              <span>Audio</span>
+              <span style="opacity:.6">AAC</span>
+            </div>
+            <div class="tp-row">
+              <span>Aspect</span>
+              <span style="opacity:.6">Fit</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. NEARBY SHARE -->
+    <div class="m-slide" data-label="Nearby Share">
+      <div class="tablet">
+        <div class="t-screen t-share">
+          <div class="ts-radar">
+            <div class="ts-rings">
+              <span class="ts-ring"></span>
+              <span class="ts-ring r2"></span>
+              <span class="ts-ring r3"></span>
+              <div class="ts-me" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+              </div>
+              <div class="ts-peer"><i>A</i><span>Ananya</span></div>
+            </div>
+            <span class="ts-me-lbl" id="m-sstat">Ready to share nearby</span>
+          </div>
+          <div class="ts-tiles">
+            <button type="button" class="ts-tile send" id="m-send">
+              <span class="ts-ticon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+              </span>
+              <div><strong>Send</strong><span>Pick files to share</span></div>
+            </button>
+            <button type="button" class="ts-tile" id="m-recv">
+              <span class="ts-ticon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17"/><path d="M16 17H7V8"/></svg>
+              </span>
+              <div><strong>Receive</strong><span>Visible to nearby devices</span></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. TIMERS -->
+    <div class="m-slide" data-label="Timers">
+      <div class="tablet">
+        <div class="t-screen t-timers" id="m-timers">
+          <div class="scenes-host" id="m-scenes" aria-hidden="true"></div>
+          <div class="tt-scrim"></div>
+          <div class="tt-ui">
+            <div class="tt-clock" id="m-tclock">25:00</div>
+            <div class="tt-scene" id="m-tscene">Dawn hills</div>
+            <div class="tt-actions">
+              <button type="button" class="tt-btn" id="m-tgo">Start</button>
+              <button type="button" class="tt-next" id="m-tnext">Next scene</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="m-nav">
+    <button class="m-arrow" id="m-prev" type="button" aria-label="Previous mockup">‹</button>
+    <div class="m-dots" id="m-dots" role="tablist" aria-label="Tablet mockups"></div>
+    <button class="m-arrow" id="m-next" type="button" aria-label="Next mockup">›</button>
+  </div>
+  <p class="m-label" id="m-label" aria-live="polite">Home</p>
+</section>
+
+<section class="half-w" id="player"><h2>Swipe anywhere to seek</h2><p>Swipe to seek. Tap for the mini player.</p><div class="scr-stage" id="scr-stage"><div class="scr-bg" aria-hidden="true"><span>Mini player active</span><small>Tap mini player to expand</small></div><div id="scr" class="demo"><b id="pt">12:40</b><span id="cc">This line is a sample subtitle.</span><i id="pl"></i></div></div><div class="tabs" id="spd"><button aria-pressed="true">1×</button><button aria-pressed="false">1.5×</button><button aria-pressed="false">2×</button></div><div class="tabs" id="sub"><button aria-pressed="true">Subtitles on</button><button aria-pressed="false">Off</button></div></section>
 <section class="half-w" id="library"><h2>Your shelf, your layout</h2><p>Grid, list or cards.</p><div class="tabs" id="view"><button aria-pressed="true">Grid</button><button aria-pressed="false">List</button><button aria-pressed="false">Card</button></div><div id="shelf" class="demo grid"><div><i data-d="12:04" style="--x:#f6a6a1;--y:#3d2c6b"></i><span>Goa trip<small>Videos</small></span></div><div><i data-d="3:48" style="--x:#2dd4a8;--y:#0b1030"></i><span>Night drive<small>Music</small></span></div><div><i data-d="48:10" style="--x:#e8894a;--y:#4a1942"></i><span>Lecture 7<small>Folders</small></span></div><div><i data-d="24 songs" style="--x:#60a5fa;--y:#172554"></i><span>Road songs<small>Playlists</small></span></div><div><i data-d="8:31" style="--x:#a3e635;--y:#14532d"></i><span>Match day<small>Videos</small></span></div><div><i data-d="5:02" style="--x:#94a3b8;--y:#1e293b"></i><span>Rain loops<small>Music</small></span></div></div></section>
 <section id="wt"><h2>Watch together</h2><p class="note">Stay in sync, each on your own copy. Needs the Lumen access password.</p>
 <div id="stage" tabindex="0" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="5400">
@@ -112,16 +1000,285 @@ main>#wt{background:var(--p);padding:8px;margin-top:40px;border-radius:36px}
 <div class="half b"><div class="time"></div><span class="who">Your friend. Swipe to seek.</span></div><div id="line"></div></div>
 <div id="react"><button id="play">Play</button></div></section>
 <section class="half-w" id="share"><h2>Send it across the table</h2><p>Tap a file to send it.</p><div class="demo share"><div id="mine"><button>trip.mp4</button><button>song.mp3</button><button>notes.pdf</button></div><div id="theirs"><small>Friend’s phone</small></div></div></section>
-<section class="half-w" id="time"><h2>Time, with a view</h2><p>Swipe the sky, tap to start.</p><div id="sky" class="demo" tabindex="0" role="button"><b id="tm">25:00</b><span id="sn">Dawn hills</span></div></section>
+<section class="half-w" id="time"><h2>Time, with a view</h2><p>Swipe the sky, tap to start.</p><div id="sky" class="demo" tabindex="0" role="button"><div class="scenes-host" id="sky-scenes" aria-hidden="true"></div><b id="tm">25:00</b><span id="sn">Dawn hills</span></div></section>
 <section class="half-w" id="games"><h2>Take a short break</h2><p>2048 and a cube. Swipe to play.</p><div class="score"><span>Score <output id="pts">0</output><i id="gain"></i></span><span>Best <output id="best">0</output></span><button id="new">New game</button></div><div id="board" class="demo" tabindex="0" role="application" aria-label="2048 board. Use arrow keys."></div></section>
 <section class="half-w" id="well"><h2>See where your hours went</h2><p>Tap a day. Sample data.</p><b id="hrs"></b><div id="bars"></div></section>
 <section id="yours"><h2>Make it yours</h2><p>Tap a colour and the whole page follows. Also true black, light mode, a tablet side rail and home screen widgets.</p><div class="sw" id="sw"></div></section>
 <footer><a href="/log/">Watch together: how it works and room links</a></footer>
 </main>
 <script>
+const $=i=>document.getElementById(i);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+/* ======================== SIX ANIMATED SCENES ======================== */
+const SCENES=['Dawn hills','Desert dusk','Moonlit night','City skyline','Ocean sunset','Aurora night'];
+let scInst=0;
+function makeSceneMarkup(p){
+  return [
+    // 0: Dawn hills
+    `<div class="scene" data-scene="0"><svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="${p}d0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d2c6b"/><stop offset=".52" stop-color="#9e6285"/><stop offset="1" stop-color="#f6a6a1"/></linearGradient>
+        <radialGradient id="${p}ds" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe7c7" stop-opacity=".95"/><stop offset=".55" stop-color="#f6a6a1" stop-opacity=".35"/><stop offset="1" stop-color="#f6a6a1" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#${p}d0)"/>
+      <g class="d-float"><circle cx="530" cy="240" r="115" fill="url(#${p}ds)"/><circle cx="530" cy="240" r="38" fill="#ffe7c7" opacity=".88"/></g>
+      <g class="d-slow" opacity=".32"><ellipse cx="220" cy="120" rx="110" ry="18" fill="#ffd9d2"/><ellipse cx="610" cy="95" rx="85" ry="14" fill="#ffd9d2"/></g>
+      <path class="d-slow" d="M-40 315 Q160 220 380 285 T840 265 V470 H-40Z" fill="#2c1d45" opacity=".55"/>
+      <path class="d-med" d="M-40 345 Q210 260 440 325 T840 310 V470 H-40Z" fill="#1d1230" opacity=".78"/>
+      <path class="d-fast" d="M-40 382 Q180 320 420 368 T840 352 V470 H-40Z" fill="#0d0818"/>
+    </svg></div>`,
+    // 1: Desert dusk
+    `<div class="scene" data-scene="1"><svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="${p}s0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1942"/><stop offset=".55" stop-color="#b84a45"/><stop offset="1" stop-color="#f29f58"/></linearGradient>
+        <radialGradient id="${p}ss" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd99a" stop-opacity=".95"/><stop offset=".5" stop-color="#e8894a" stop-opacity=".35"/><stop offset="1" stop-color="#e8894a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#${p}s0)"/>
+      <g class="d-float"><circle cx="290" cy="260" r="120" fill="url(#${p}ss)"/><circle cx="290" cy="260" r="42" fill="#ffe1ab" opacity=".9"/></g>
+      <g class="d-med" opacity=".24"><rect x="90" y="130" width="210" height="10" rx="5" fill="#ffd2a6"/><rect x="460" y="102" width="170" height="8" rx="4" fill="#ffd2a6"/></g>
+      <path class="d-slow" d="M-40 315 C160 275 340 335 550 295 C680 270 760 295 840 290 V470 H-40Z" fill="#6b2334" opacity=".75"/>
+      <path class="d-med" d="M-40 355 C190 315 390 375 610 332 C720 310 780 330 840 328 V470 H-40Z" fill="#3e1222" opacity=".9"/>
+      <g class="d-fast">
+        <path d="M-40 392 C180 356 410 405 840 368 V470 H-40Z" fill="#1b0710"/>
+        <path d="M625 385 V318 a8 8 0 0 1 16 0 V385 M625 352 h-14 a5 5 0 0 1-5-5 v-15 a4 4 0 0 1 8 0 v12 h11 M641 344 h13 a5 5 0 0 0 5-5 v-19 a4 4 0 0 0-8 0 v16 h-10" fill="#1b0710"/>
+      </g>
+    </svg></div>`,
+    // 2: Moonlit night
+    `<div class="scene" data-scene="2"><svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="${p}m0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070f"/><stop offset=".6" stop-color="#15203f"/><stop offset="1" stop-color="#3b4a78"/></linearGradient>
+        <radialGradient id="${p}mg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#dce7ff" stop-opacity=".45"/><stop offset="1" stop-color="#3b4a78" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#${p}m0)"/>
+      <g class="d-twinkle" fill="#eef3ff"><circle cx="110" cy="68" r="1.5"/><circle cx="240" cy="48" r="1.8"/><circle cx="370" cy="96" r="1.3"/><circle cx="510" cy="54" r="1.7"/><circle cx="710" cy="84" r="1.5"/><circle cx="170" cy="145" r="1.2"/></g>
+      <g class="d-twinkle t2" fill="#cddaff"><circle cx="155" cy="92" r="1.4"/><circle cx="315" cy="64" r="1.6"/><circle cx="445" cy="42" r="1.4"/><circle cx="645" cy="126" r="1.8"/><circle cx="755" cy="52" r="1.3"/></g>
+      <g class="d-float"><circle cx="595" cy="128" r="84" fill="url(#${p}mg)"/><circle cx="595" cy="128" r="28" fill="#eef3ff"/><circle cx="606" cy="121" r="24" fill="#0d1428"/></g>
+      <path class="d-slow" d="M-40 328 L120 232 L255 296 L410 210 L565 295 L700 225 L840 305 V470 H-40Z" fill="#17203d" opacity=".8"/>
+      <ellipse class="d-fast" cx="400" cy="342" rx="460" ry="34" fill="#8ea4db" opacity=".16"/>
+      <path class="d-med" d="M-40 365 L140 290 L310 348 L495 278 L675 342 L840 295 V470 H-40Z" fill="#090d1b"/>
+    </svg></div>`,
+    // 3: City skyline
+    `<div class="scene" data-scene="3"><svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="${p}c0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111018"/><stop offset=".55" stop-color="#2b2342"/><stop offset="1" stop-color="#6b5b95"/></linearGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#${p}c0)"/>
+      <g class="d-slow" opacity=".22"><ellipse cx="210" cy="105" rx="120" ry="18" fill="#c7bce8"/><ellipse cx="590" cy="130" rx="140" ry="20" fill="#c7bce8"/></g>
+      <path class="d-slow" d="M-20 450 V260 H45 V210 H100 V275 H145 V175 H205 V255 H255 V145 H315 V240 H375 V190 H435 V265 H490 V160 H555 V245 H615 V200 H675 V260 H730 V180 H820 V450Z" fill="#1b162a"/>
+      <path class="d-med" d="M-20 450 V300 H65 V235 H125 V310 H185 V220 H240 V290 H305 V185 H360 V285 H420 V245 H485 V295 H535 V205 H600 V280 H665 V235 H735 V300 H820 V450Z" fill="#0b0912"/>
+      <g class="d-med" fill="#ffd99a" opacity=".55">
+        <rect x="318" y="205" width="7" height="10"/><rect x="334" y="205" width="7" height="10"/><rect x="318" y="226" width="7" height="10"/>
+        <rect x="200" y="242" width="7" height="10"/><rect x="216" y="242" width="7" height="10"/><rect x="550" y="226" width="7" height="10"/>
+        <rect x="568" y="226" width="7" height="10"/><rect x="680" y="255" width="7" height="10"/><rect x="82" y="255" width="7" height="10"/>
+      </g>
+      <g class="d-twinkle" fill="#a8cbff" opacity=".6">
+        <rect x="334" y="226" width="7" height="10"/><rect x="200" y="262" width="7" height="10"/><rect x="550" y="248" width="7" height="10"/><rect x="698" y="255" width="7" height="10"/>
+      </g>
+    </svg></div>`,
+    // 4: Ocean sunset
+    `<div class="scene" data-scene="4"><svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="${p}o0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123a5a"/><stop offset=".45" stop-color="#9e435d"/><stop offset=".68" stop-color="#ff7e5f"/><stop offset="1" stop-color="#102d47"/></linearGradient>
+        <radialGradient id="${p}os" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff0c9" stop-opacity=".95"/><stop offset=".55" stop-color="#ff9970" stop-opacity=".35"/><stop offset="1" stop-color="#ff7e5f" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#${p}o0)"/>
+      <g class="d-float"><circle cx="400" cy="272" r="115" fill="url(#${p}os)"/><circle cx="400" cy="272" r="42" fill="#ffe4b5" opacity=".92"/></g>
+      <rect y="280" width="800" height="170" fill="#0d2942" opacity=".78"/>
+      <g class="d-fast" fill="#ffbe8f" opacity=".65">
+        <rect x="348" y="294" width="104" height="4" rx="2"/><rect x="364" y="310" width="72" height="4" rx="2"/>
+        <rect x="352" y="328" width="96" height="4" rx="2"/><rect x="372" y="348" width="56" height="3.5" rx="2"/>
+      </g>
+      <path class="d-slow" d="M-40 342 Q120 326 280 342 T600 340 T840 342 V470 H-40Z" fill="#091f34" opacity=".72"/>
+      <path class="d-med" d="M-40 380 Q140 364 320 382 T680 378 T840 382 V470 H-40Z" fill="#061524" opacity=".9"/>
+    </svg></div>`,
+    // 5: Aurora night
+    `<div class="scene" data-scene="5"><svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="${p}a0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040714"/><stop offset=".6" stop-color="#0b1030"/><stop offset="1" stop-color="#132d48"/></linearGradient>
+        <linearGradient id="${p}ag1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2dd4a8" stop-opacity=".75"/><stop offset=".55" stop-color="#38bdf8" stop-opacity=".4"/><stop offset="1" stop-color="#2dd4a8" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${p}ag2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5eead4" stop-opacity=".65"/><stop offset=".6" stop-color="#2dd4a8" stop-opacity=".3"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#${p}a0)"/>
+      <g class="d-twinkle" fill="#e2f7ff"><circle cx="95" cy="60" r="1.4"/><circle cx="230" cy="40" r="1.7"/><circle cx="430" cy="52" r="1.4"/><circle cx="620" cy="44" r="1.6"/><circle cx="725" cy="88" r="1.3"/></g>
+      <path class="d-aurora" d="M-40 245 Q150 165 340 220 T720 185 L840 210 V35 L-40 50Z" fill="url(#${p}ag1)" opacity=".85"/>
+      <path class="d-aurora a2" d="M-40 270 Q210 190 420 245 T840 205 V55 L-40 80Z" fill="url(#${p}ag2)" opacity=".75"/>
+      <path class="d-slow" d="M-40 355 L110 290 L235 340 L390 270 L535 335 L690 275 L840 330 V470 H-40Z" fill="#071124" opacity=".85"/>
+      <path d="M-40 385 L85 335 L195 378 L340 322 L470 375 L615 328 L745 370 L840 342 V470 H-40Z" fill="#040812"/>
+    </svg></div>`
+  ].join('');
+}
+
+function mountScenes(host,activeIndex){
+  const prefix='sc'+(++scInst)+'-';
+  host.innerHTML=makeSceneMarkup(prefix);
+  const layers=[...host.children];
+  let cur=activeIndex;
+  layers[cur].classList.add('is-active');
+  return idx=>{
+    if(idx===cur)return;
+    const prev=layers[cur];
+    const next=layers[idx];
+    prev.classList.remove('is-active');
+    prev.classList.add('is-leaving');
+    next.classList.remove('is-leaving');
+    next.classList.add('is-active');
+    setTimeout(()=>prev.classList.remove('is-leaving'),1000);
+    cur=idx;
+  };
+}
+
+/* ======================== TABLET MOCKUP CAROUSEL ======================== */
+const track=$('m-track'),slides=[...track.querySelectorAll('.m-slide')],dotsWrap=$('m-dots'),prevBtn=$('m-prev'),nextBtn=$('m-next'),labelEl=$('m-label');
+let activeSlide=0;
+slides.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.type='button';b.className='m-dot';
+  b.setAttribute('role','tab');
+  b.setAttribute('aria-label',s.dataset.label);
+  b.setAttribute('aria-pressed',!i);
+  b.innerHTML='<i></i>';
+  b.onclick=()=>goToSlide(i);
+  dotsWrap.append(b);
+});
+const dotBtns=[...dotsWrap.children];
+function syncCarouselUI(idx){
+  activeSlide=idx;
+  dotBtns.forEach((d,i)=>d.setAttribute('aria-pressed',i===idx));
+  labelEl.textContent=slides[idx].dataset.label;
+  prevBtn.disabled=idx===0;
+  nextBtn.disabled=idx===slides.length-1;
+}
+function slideTargetLeft(idx){
+  const s=slides[idx];
+  return Math.max(0,s.offsetLeft-16);
+}
+function goToSlide(idx){
+  idx=Math.max(0,Math.min(slides.length-1,idx));
+  syncCarouselUI(idx);
+  track.scrollTo({left:slideTargetLeft(idx),behavior:calm?'auto':'smooth'});
+}
+prevBtn.onclick=()=>goToSlide(activeSlide-1);
+nextBtn.onclick=()=>goToSlide(activeSlide+1);
+$('mockups').onkeydown=e=>{
+  if(e.key==='ArrowLeft'){e.preventDefault();goToSlide(activeSlide-1)}
+  else if(e.key==='ArrowRight'){e.preventDefault();goToSlide(activeSlide+1)}
+};
+let scRAF=0;
+track.addEventListener('scroll',()=>{
+  if(scRAF)return;
+  scRAF=requestAnimationFrame(()=>{
+    scRAF=0;
+    const x=track.scrollLeft+16;
+    let best=0,dist=1e9;
+    slides.forEach((s,i)=>{const d=Math.abs(s.offsetLeft-16-track.scrollLeft);if(d<dist){dist=d;best=i}});
+    if(track.scrollLeft+track.clientWidth>=track.scrollWidth-8)best=slides.length-1;
+    if(best!==activeSlide)syncCarouselUI(best);
+  });
+},{passive:true});
+
+// Mouse drag support for carousel
+let dragState=null,suppressClick=false;
+track.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0)return;
+  dragState={id:e.pointerId,x0:e.clientX,s0:track.scrollLeft,startIdx:activeSlide,moved:false};
+});
+window.addEventListener('pointermove',e=>{
+  if(!dragState||e.pointerId!==dragState.id)return;
+  const dx=e.clientX-dragState.x0;
+  if(!dragState.moved&&Math.abs(dx)>6){
+    dragState.moved=true;
+    track.classList.add('is-dragging');
+  }
+  if(dragState.moved){
+    track.scrollLeft=dragState.s0-dx;
+  }
+});
+function endDrag(e){
+  if(!dragState||e.pointerId!==dragState.id)return;
+  const st=dragState;dragState=null;
+  if(st.moved){
+    track.classList.remove('is-dragging');
+    const dx=e.clientX-st.x0;
+    let target=activeSlide;
+    if(Math.abs(dx)>44)target=st.startIdx+(dx<0?1:-1);
+    goToSlide(target);
+    suppressClick=true;
+    setTimeout(()=>suppressClick=false,60);
+  }
+}
+window.addEventListener('pointerup',endDrag);
+window.addEventListener('pointercancel',endDrag);
+track.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation()}},true);
+syncCarouselUI(0);
+
+// Home mockup cards jump smoothly to matching mockup or section
+document.querySelectorAll('.th-card').forEach(card=>{
+  card.onclick=()=>{
+    if(card.dataset.jump!==undefined)goToSlide(+card.dataset.jump);
+    else if(card.dataset.scroll)document.querySelector(card.dataset.scroll).scrollIntoView({behavior:calm?'auto':'smooth'});
+  };
+});
+
+// Interactive Player mockup controls
+let mpPos=0.42,mpPlaying=false,mpTimer=null;
+const updateMockPlayer=()=>{
+  $('m-pfill').style.transform=`scaleX(${mpPos})`;
+  $('m-pknob').style.left=Math.round(mpPos*100)+'%';
+  $('m-pt').textContent=fmt(Math.round(mpPos*1790));
+};
+$('m-pplay').onclick=()=>{
+  mpPlaying=!mpPlaying;
+  $('m-pplay').innerHTML=mpPlaying
+    ?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l11-7z"/></svg>';
+  if(mpPlaying){mpTimer=setInterval(()=>{mpPos=(mpPos+.012)%1;updateMockPlayer()},400)}
+  else{clearInterval(mpTimer);mpTimer=null}
+};
+$('m-back').onclick=()=>{mpPos=Math.max(.05,mpPos-.08);updateMockPlayer()};
+$('m-fwd').onclick=()=>{mpPos=Math.min(.95,mpPos+.08);updateMockPlayer()};
+[...$('m-pspd').children].forEach(b=>b.onclick=()=>{
+  [...$('m-pspd').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+$('m-psub').onclick=()=>{
+  const on=$('m-psub').getAttribute('aria-pressed')!=='true';
+  $('m-psub').setAttribute('aria-pressed',on);
+  $('m-pcc').classList.toggle('is-off',!on);
+};
+
+// Interactive Nearby Share mockup tiles
+$('m-send').onclick=()=>{$('m-sstat').textContent='Looking for nearby devices…';$('m-recv').classList.remove('active-rx')};
+$('m-recv').onclick=()=>{
+  const on=$('m-recv').classList.toggle('active-rx');
+  $('m-sstat').textContent=on?'Visible as Pixel Tablet':'Ready to share nearby';
+};
+
+// Timers mockup 6-scene backdrop + clock
+const setMockScene=mountScenes($('m-scenes'),0);
+let mScene=0,mLeft=1500,mRun=null,mockupsVisible=true;
+function showMockScene(idx){
+  mScene=(idx+SCENES.length)%SCENES.length;
+  $('m-tscene').textContent=SCENES[mScene];
+  setMockScene(mScene);
+}
+$('m-tnext').onclick=()=>showMockScene(mScene+1);
+$('m-tgo').onclick=()=>{
+  if(mRun){clearInterval(mRun);mRun=null;$('m-tgo').textContent='Start'}
+  else{
+    $('m-tgo').textContent='Pause';
+    mRun=setInterval(()=>{mLeft=mLeft?mLeft-1:1500;$('m-tclock').textContent=fmt(mLeft)},1000);
+  }
+};
+if(!calm){
+  setInterval(()=>{
+    if(mockupsVisible&&!document.hidden&&!dragState)showMockScene(mScene+1);
+  },6200);
+}
+
+/* ======================== WATCH TOGETHER (UNCHANGED SPLIT) ======================== */
 const LEN=5400,stage=document.getElementById('stage'),line=document.getElementById('line'),[A,B]=document.querySelectorAll('.time');
 let t=2538,playing=false,last=0,lag,x0=null,t0;
-const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
 function draw(delay){
  A.textContent=fmt(t);line.style.width=t/LEN*100+'%';stage.setAttribute('aria-valuenow',Math.floor(t));stage.setAttribute('aria-valuetext',fmt(t));
  clearTimeout(lag);
@@ -135,7 +1292,6 @@ stage.onkeydown=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(d)seek(t+d)}
 const play=document.getElementById('play');
 play.onclick=()=>{playing=!playing;play.textContent=playing?'Pause':'Play'};
 const RE={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',thanks:'🙏'};
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const anim=(el,n,play)=>lottie.loadAnimation({container:el,renderer:'svg',loop:false,autoplay:play,animationData:structuredClone(STICKERS[n])});
 const still={};let ready=false;
 Object.entries(RE).forEach(([n,e])=>{
@@ -156,25 +1312,100 @@ function tick(now){
  last=now;requestAnimationFrame(tick);
 }
 draw();requestAnimationFrame(tick);
+
+/* ======================== ACCENT SWATCHES ======================== */
 const sw=document.getElementById('sw');
 [['Purple','#9B6BFF'],['Teal','#2DD4BF'],['Rose','#FB7185'],['Blue','#60A5FA'],['Amber','#FBBF24']].forEach(([n,c],i)=>{
  const b=document.createElement('button');b.style.setProperty('--c',c);b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',!i);
- b.onclick=()=>{document.documentElement.style.setProperty('--p',c);[...sw.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};sw.append(b)});
+ b.onclick=()=>{document.documentElement.style.setProperty('--p',c);[...sw.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};sw.append(b);
+});
 
-const $=i=>document.getElementById(i);
-function pick(id,fn){const k=[...$(id).children];k.forEach((b,i)=>b.onclick=()=>{k.forEach(x=>x.setAttribute('aria-pressed',x===b));fn(i)})}
+/* ======================== SLIDING TABS & SWIPE ======================== */
+function pick(id,fn){
+  const el=$(id);
+  const k=[...el.querySelectorAll('button')];
+  const ind=document.createElement('i');ind.className='tab-ind';ind.setAttribute('aria-hidden','true');
+  el.append(ind);
+  const move=(btn,instant)=>{
+    ind.style.transition=instant?'none':'';
+    ind.style.transform=`translate3d(${btn.offsetLeft}px,0,0) scaleX(${btn.offsetWidth/100})`;
+  };
+  let cur=k.find(b=>b.getAttribute('aria-pressed')==='true')||k[0];
+  requestAnimationFrame(()=>move(cur,true));
+  new ResizeObserver(()=>move(cur,true)).observe(el);
+  k.forEach((b,i)=>b.onclick=()=>{
+    cur=b;
+    k.forEach(x=>x.setAttribute('aria-pressed',x===b));
+    move(b,calm);
+    fn(i);
+  });
+}
 function swipe(el,fn,tap){let x,y;el.onpointerdown=e=>{x=e.clientX;y=e.clientY};el.onpointerup=e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.hypot(dx,dy)<20)tap&&tap();else fn(dx,dy)}}
-let p=760,rate=1;const show=()=>{$('pt').textContent=fmt(p);$('pl').style.width=p/LEN*100+'%'};
-swipe($('scr'),dx=>{p=Math.max(0,Math.min(LEN,p+dx));show()},()=>$('scr').classList.toggle('mini'));
+
+/* ======================== PLAYER + MINI PLAYER FLIP ======================== */
+let p=760,rate=1;
+const scr=$('scr'),scrStage=$('scr-stage');
+const show=()=>{$('pt').textContent=fmt(p);$('pl').style.transform=`scaleX(${p/LEN})`};
+function toggleMini(){
+  const r0=scr.getBoundingClientRect();
+  const isMini=scr.classList.toggle('mini');
+  scrStage.classList.toggle('is-mini',isMini);
+  const r1=scr.getBoundingClientRect();
+  if(!calm){
+    const dx=r0.left-r1.left,dy=r0.top-r1.top,sx=r0.width/r1.width,sy=r0.height/r1.height;
+    scr.animate([
+      {transformOrigin:'top left',transform:`translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`},
+      {transformOrigin:'top left',transform:'none'}
+    ],{duration:400,easing:'cubic-bezier(0.22,1.28,0.36,1)'});
+  }
+}
+swipe(scr,dx=>{p=Math.max(0,Math.min(LEN,p+dx));show()},toggleMini);
 setInterval(()=>{p=(p+rate)%LEN;show()},1000);show();
-pick('spd',i=>rate=[1,1.5,2][i]);pick('sub',i=>$('cc').hidden=!!i);
-pick('view',i=>$('shelf').className='demo '+['grid','list','card'][i]);
-[...$('mine').children].forEach(b=>b.onclick=()=>{b.disabled=true;b.style.opacity=.3;const c=document.createElement('div');c.className='got';c.textContent=b.textContent;$('theirs').append(c)});
-const sc=[['Dawn hills','#f6a6a1','#3d2c6b'],['Desert dusk','#e8894a','#4a1942'],['Moonlit night','#3b4a78','#05070f'],['City skyline','#6b5b95','#111'],['Ocean sunset','#ff7e5f','#123a5a'],['Aurora night','#2dd4a8','#0b1030']];
+pick('spd',i=>rate=[1,1.5,2][i]);
+pick('sub',i=>$('cc').hidden=!!i);
+
+/* ======================== SHELF FLIP LAYOUT TRANSITION ======================== */
+const shelf=$('shelf');
+pick('view',i=>{
+  const items=[...shelf.children];
+  const r0=items.map(el=>el.getBoundingClientRect());
+  shelf.className='demo '+['grid','list','card'][i];
+  if(calm)return;
+  const r1=items.map(el=>el.getBoundingClientRect());
+  items.forEach((el,idx)=>{
+    const dx=r0[idx].left-r1[idx].left,dy=r0[idx].top-r1[idx].top;
+    el.animate([
+      {transform:`translate3d(${dx}px,${dy}px,0) scale(.94)`,opacity:.65},
+      {transform:'none',opacity:1}
+    ],{duration:420,delay:idx*16,easing:'cubic-bezier(0.22,1.28,0.36,1)',fill:'backwards'});
+  });
+});
+
+/* ======================== NEARBY FILE TRANSFER ======================== */
+[...$('mine').children].forEach(b=>b.onclick=()=>{
+  b.disabled=true;b.classList.add('is-sent');
+  const c=document.createElement('div');c.className='got';
+  const fill=document.createElement('i');fill.className='got-fill';
+  const name=document.createElement('span');name.textContent=b.textContent;
+  const stat=document.createElement('small');stat.textContent='Sending';
+  c.append(fill,name,stat);
+  $('theirs').append(c);
+  setTimeout(()=>{stat.textContent='Received'},calm?0:980);
+});
+
+/* ======================== #SKY SIX-SCENE DEMO ======================== */
+const setSkyScene=mountScenes($('sky-scenes'),0);
 let n=0,left=1500,run=null;
-const sky=()=>{const[a,b,c]=sc[n];$('sn').textContent=a;$('sky').style.background=`linear-gradient(${b},${c})`};sky();
+const sky=()=>{
+  $('sn').textContent=SCENES[n];
+  setSkyScene(n);
+};
+sky();
 const go=()=>{if(run){clearInterval(run);run=null}else run=setInterval(()=>{left=left?left-1:1500;$('tm').textContent=fmt(left)},1000)};
-swipe($('sky'),dx=>{n=(n+(dx<0?1:5))%6;sky()},go);$('sky').onkeydown=e=>{if(e.key==='Enter')go()};
+swipe($('sky'),dx=>{n=(n+(dx<0?1:5))%6;sky()},go);
+$('sky').onkeydown=e=>{if(e.key==='Enter')go()};
+
+/* ======================== 2048 GAME ======================== */
 const board=$('board');let tiles=[],score=0,best=0,busy=false;
 try{best=+localStorage.getItem('lumen2048')||0}catch{}
 for(let i=0;i<16;i++){const c=document.createElement('div');c.className='cell';c.style.cssText=`--x:${i%4};--y:${i>>2}`;board.append(c)}
@@ -202,9 +1433,37 @@ function reset(){tiles.forEach(t=>t.el.remove());tiles=[];score=0;busy=false;ove
 board.append(over);$('new').onclick=reset;
 swipe(board,move);board.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}};
 reset();
+
+/* ======================== WELLBEING BAR CHART ======================== */
 const h=[2.1,3.4,1.2,4.6,2.8,5.3,3];
-$('bars').innerHTML=h.map((v,i)=>`<button style="height:${v*18}%" aria-label="Day ${i+1}" aria-pressed="${i==6}"></button>`).join('');
-$('hrs').textContent='3h';pick('bars',i=>$('hrs').textContent=h[i]+'h');
+const bars=$('bars'),hrs=$('hrs');
+bars.innerHTML=h.map((v,i)=>`<button aria-label="Day ${i+1}" aria-pressed="${i==6}"><span class="bar-box" style="--h:${v*18}%"><i class="bar-fill" style="--d:${i*35}ms"></i></span></button>`).join('');
+hrs.textContent='3h';
+[...bars.children].forEach((b,i)=>b.onclick=()=>{
+  [...bars.children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+  hrs.textContent=h[i]+'h';
+  if(!calm){hrs.classList.remove('pop');hrs.offsetWidth;hrs.classList.add('pop')}
+});
+new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){bars.classList.add('is-in');o.disconnect()}},{threshold:.2}).observe($('well'));
+
+/* ======================== PAUSE OFF-SCREEN ANIMATIONS ======================== */
+const animObs=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    e.target.dataset.inview=e.isIntersecting?'true':'false';
+    const paused=!e.isIntersecting||document.hidden;
+    e.target.dataset.paused=paused?'true':'false';
+    if(e.target.id==='mockups')mockupsVisible=!paused;
+  });
+},{rootMargin:'80px'});
+['mockups','sky','wt','share','player'].forEach(id=>animObs.observe($(id)));
+document.addEventListener('visibilitychange',()=>{
+  ['mockups','sky','wt','share','player'].forEach(id=>{
+    const el=$(id);
+    const paused=document.hidden||el.dataset.inview==='false';
+    el.dataset.paused=paused?'true':'false';
+    if(id==='mockups')mockupsVisible=!paused;
+  });
+});
 </script>
 </body>
 </html>
