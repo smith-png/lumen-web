@@ -21,6 +21,7 @@ export default defineConfig(() => {
       rollupOptions: {
         input: {
           main: path.resolve(__dirname, 'index.html'),
+          log: path.resolve(__dirname, 'log/index.html'),
           play: path.resolve(__dirname, 'play/index.html'),
           watch: path.resolve(__dirname, 'watch/index.html'),
         },

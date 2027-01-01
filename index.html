@@ -1,56 +1,165 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Lumen</title>
-    <meta name="description" content="Watch together in Lumen: how it works and the room link log." />
-    <meta property="og:title" content="Lumen" />
-    <meta property="og:description" content="Watch together in Lumen: how it works and the room link log." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#FFFFFF" />
-    <link rel="icon" type="image/png" href="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" />
-    <link rel="apple-touch-icon" href="/assets/aistudio/lumen-icon-dark_8d9aa47b.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Syne:wght@500&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      (function () {
-        var validThemes = { system: true, light: true, dark: true };
-        var theme = 'system';
-        try {
-          var savedTheme = localStorage.getItem('lumen.theme');
-          if (savedTheme && validThemes[savedTheme]) theme = savedTheme;
-          localStorage.removeItem('lumen.accent');
-        } catch (e) {}
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumen</title>
+<meta name="description" content="Lumen: your videos, music and time, in one Android app.">
+<meta property="og:title" content="Lumen">
+<meta property="og:description" content="Your videos, music and time, in one Android app.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="/assets/aistudio/lumen-icon-transparent_222c4f2b.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,800&family=Manrope:wght@400;700&family=Syne:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--k:#000;--p:#9B6BFF;--w:#EDEAF5;--s:#17141f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--k);color:var(--w);font:400 15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:12px 12px 40px;display:grid;gap:12px;grid-template-columns:repeat(6,1fr)}
+main>*{grid-column:1/-1;min-width:0;border-radius:36px;background:var(--s);padding:26px 22px}
+@media(min-width:760px){.half-w{grid-column:span 3}.third{grid-column:span 2}}
+h1{font:500 clamp(72px,22vw,190px)/1 Syne,sans-serif;letter-spacing:-.04em}
+h2{font:800 clamp(28px,6vw,40px)/1.05 "DM Sans",sans-serif;letter-spacing:-.03em;margin-bottom:10px}
+header{background:var(--p);color:var(--k);font-weight:700}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.pills span,.pills a,.pills button{border-radius:99px;padding:8px 14px;background:var(--k);color:var(--w);font:700 13px Manrope,sans-serif;border:0;text-decoration:none}
+button{cursor:pointer}
+.sw button{width:46px;height:46px;border:3px solid var(--k);background:var(--c)}
+.sw button[aria-pressed=true]{border-color:var(--w)}
+#wt{padding:8px;background:var(--p)}
+#wt h2{color:var(--k);padding:16px 14px 0}
+#stage{height:min(52vh,420px);min-height:280px;position:relative;overflow:hidden;touch-action:pan-y;cursor:ew-resize;user-select:none;border-radius:30px}
+.half{position:absolute;inset:0;background:var(--k);color:var(--p)}
+.half.b{background:var(--p);color:var(--k);clip-path:inset(50% 0 0 0)}
+.half.a{clip-path:inset(0 0 50% 0)}
+.time{position:absolute;inset:0;display:grid;place-items:center;font:800 min(28vw,220px)/1 "DM Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.06em}
+.who{position:absolute;left:20px;font-weight:700}.a .who{top:16px}.b .who{bottom:16px}
+#line{position:absolute;top:50%;height:4px;margin-top:-2px;left:0;background:var(--w)}
+.fly{position:absolute;top:50%;font-size:96px;translate:-50% -50%;animation:hit 3s forwards;pointer-events:none}
+@keyframes hit{0%{scale:2.4;opacity:0}7%{scale:1;opacity:1}85%{opacity:1}100%{opacity:0}}
+#react{display:flex;justify-content:center;gap:2px;background:var(--k);border-radius:99px;padding:6px;margin-top:8px}
+#react button{flex:1;max-width:64px;min-width:0;background:none;border:0;color:var(--w);font:700 24px Manrope,sans-serif;padding:4px 0;border-radius:99px}
+#play{font-size:14px!important;background:var(--s)!important}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.fly{animation-name:gone}@keyframes gone{90%{opacity:1}100%{opacity:0}}}
+main{display:block;max-width:760px;padding:0 0 40px}
+main>*{border-radius:0;background:none;padding:64px 16px 0}
+main>header{background:var(--p);padding:48px 20px 32px}
+main>#wt{background:var(--p);padding:8px;margin-top:0}
+#yours{background:none}
+.demo{border-radius:30px;margin-top:18px;background:var(--s);position:relative;overflow:hidden;user-select:none}
+.tabs{display:flex;margin-top:10px;border-bottom:2px solid var(--s)}
+.tabs button{flex:1;background:none;border:0;border-bottom:4px solid transparent;color:var(--w);font:700 16px Manrope;padding:12px}
+.tabs button[aria-pressed=true]{border-color:var(--p)}
+#scr{height:300px;display:grid;place-items:center;touch-action:pan-y;transition:.35s;cursor:pointer}
+#scr.mini{height:110px;width:55%;margin-left:45%}
+#scr b,#sky b,#hrs{font:800 min(22vw,150px)/1 "DM Sans";letter-spacing:-.05em}
+.mini b{font-size:32px!important}.mini span{display:none}
+#cc{position:absolute;bottom:22px}
+#pl{position:absolute;left:0;bottom:0;height:6px;background:var(--p)}
+#shelf{display:grid;gap:8px;padding:8px;grid-template-columns:repeat(3,1fr)}
+#shelf div{font-weight:700}#shelf i{display:block;height:80px;border-radius:18px;background:var(--p);margin-bottom:6px}
+#shelf.list{grid-template-columns:1fr}.list div{display:flex;gap:14px;align-items:center}.list i{width:56px;height:44px!important;margin:0!important}
+#shelf.card{grid-template-columns:1fr 1fr}.card i{height:150px!important}
+.share{display:grid;grid-template-columns:1fr 1fr;min-height:260px}
+.share>div{padding:16px;display:flex;flex-direction:column;gap:10px}
+#theirs{background:var(--p);color:var(--k);font-weight:700}
+.share button,.got{border:0;border-radius:16px;padding:16px;font:700 15px Manrope;background:var(--k);color:var(--w)}
+.got{background:linear-gradient(90deg,var(--k) 50%,#444 50%) right/200%;animation:fill 1.4s forwards}
+@keyframes fill{to{background-position:left}}
+#sky{height:360px;display:grid;place-items:center;color:#fff;touch-action:pan-y;transition:background .5s;text-shadow:0 2px 16px #0008}
+#sn{position:absolute;bottom:16px;font-weight:700}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;max-width:420px;touch-action:none}
+#board div{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font:800 28px "DM Sans";background:var(--k);color:var(--k)}
+#hrs{display:block;margin-top:12px;color:var(--p)}
+#bars{display:flex;align-items:flex-end;gap:6px;height:180px}
+#bars button{flex:1;border:0;border-radius:12px;background:var(--s)}#bars button[aria-pressed=true]{background:var(--p)}
+.sw{display:flex;gap:10px;margin-top:18px}.sw button{border-radius:50%}
+#react button svg{display:block}#react button{height:52px;display:grid;place-items:center}#react #play{height:52px}.fly{width:170px;height:170px;display:grid;place-items:center}
+.get{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:16px;background:var(--k);color:var(--w);text-decoration:none}footer a{color:var(--w)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>lumen</h1><p>Your videos, music and time, in one Android app. Everything below works, so touch it.</p><a class="get" href="https://github.com/smith-png/lumen/releases/latest">Get the Android app</a></header>
+<section id="wt"><h2>Watch together</h2>
+<div id="stage" tabindex="0" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="5400">
+<div class="half a"><div class="time"></div><span class="who">You</span></div>
+<div class="half b"><div class="time"></div><span class="who">Your friend. Swipe to seek.</span></div><div id="line"></div></div>
+<div id="react"><button id="play">Play</button></div></section>
+<section id="player"><h2>Swipe anywhere to seek</h2><p>Tap the screen to drop it into the mini player.</p><div id="scr" class="demo"><b id="pt">12:40</b><span id="cc">This line is a sample subtitle.</span><i id="pl"></i></div><div class="tabs" id="spd"><button aria-pressed="true">1×</button><button aria-pressed="false">1.5×</button><button aria-pressed="false">2×</button></div><div class="tabs" id="sub"><button aria-pressed="true">Subtitles on</button><button aria-pressed="false">Off</button></div></section>
+<section id="library"><h2>Your shelf, your layout</h2><p>Pick a view and watch it rearrange.</p><div class="tabs" id="view"><button aria-pressed="true">Grid</button><button aria-pressed="false">List</button><button aria-pressed="false">Card</button></div><div id="shelf" class="demo grid"><div><i></i>Videos</div><div><i></i>Music</div><div><i></i>Folders</div><div><i></i>Playlists</div><div><i></i>Continue watching</div><div><i></i>Hidden folders</div></div></section>
+<section id="share"><h2>Send it across the table</h2><p>Tap a file and it flies to your friend.</p><div class="demo share"><div id="mine"><button>trip.mp4</button><button>song.mp3</button><button>notes.pdf</button></div><div id="theirs"><small>Friend’s phone</small></div></div></section>
+<section id="time"><h2>Time, with a view</h2><p>Swipe the sky to change the scene. Tap the clock to start.</p><div id="sky" class="demo" tabindex="0" role="button"><b id="tm">25:00</b><span id="sn">Dawn hills</span></div></section>
+<section id="games"><h2>Take a short break</h2><p>Swipe the board to play 2048. Cube and chess are in there too.</p><div id="board" class="demo" tabindex="0"></div></section>
+<section id="well"><h2>See where your hours went</h2><p>Tap a day. Sample numbers, not yours.</p><b id="hrs"></b><div id="bars"></div></section>
+<section id="yours"><h2>Make it yours</h2><p>Tap a colour and the whole page follows. Also true black, light mode, a tablet side rail and home screen widgets.</p><div class="sw" id="sw"></div></section>
+<footer><a href="/log/">Watch together: how it works and room links</a></footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<script src="/landing/stickers.js"></script>
+<script>
+const LEN=5400,stage=document.getElementById('stage'),line=document.getElementById('line'),[A,B]=document.querySelectorAll('.time');
+let t=2538,playing=false,last=0,lag,x0=null,t0;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function draw(delay){
+ A.textContent=fmt(t);line.style.width=t/LEN*100+'%';stage.setAttribute('aria-valuenow',Math.floor(t));stage.setAttribute('aria-valuetext',fmt(t));
+ clearTimeout(lag);
+ if(delay)lag=setTimeout(()=>B.textContent=fmt(t),140);else B.textContent=fmt(t);
+}
+const seek=v=>{t=Math.max(0,Math.min(LEN,v));draw(true)};
+stage.onpointerdown=e=>{x0=e.clientX;t0=t;stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=e=>{if(x0!==null)seek(t0+(e.clientX-x0)/stage.clientWidth*1800)};
+stage.onpointerup=stage.onpointercancel=()=>x0=null;
+stage.onkeydown=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(d)seek(t+d)};
+const play=document.getElementById('play');
+play.onclick=()=>{playing=!playing;play.textContent=playing?'Pause':'Play'};
+const RE={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',thanks:'🙏'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const anim=(el,n,play)=>lottie.loadAnimation({container:el,renderer:'svg',loop:false,autoplay:play,animationData:structuredClone(STICKERS[n])});
+Object.entries(RE).forEach(([n,e])=>{
+ const b=document.createElement('button');b.setAttribute('aria-label',n);
+ if(window.lottie){const a=anim(b,n,false);if(calm)a.goToAndStop(0,true);else{a.loop=true;a.play()}}else b.textContent=e;
+ b.onclick=()=>{const s=document.createElement('span');s.className='fly';s.style.left=25+Math.random()*50+'%';stage.append(s);
+  if(window.lottie){const a=anim(s,n,!calm);a.name=s.dataset.a=n+Math.random();if(calm)a.goToAndStop(a.totalFrames/2,true)}else s.textContent=e;
+  setTimeout(()=>{if(window.lottie)lottie.destroy(s.dataset.a);s.remove()},3000)};
+ document.getElementById('react').append(b);
+});
+function tick(now){
+ if(playing&&x0===null){t=Math.min(LEN,t+(now-last)/1000);draw()}
+ last=now;requestAnimationFrame(tick);
+}
+draw();requestAnimationFrame(tick);
+const sw=document.getElementById('sw');
+[['Purple','#9B6BFF'],['Teal','#2DD4BF'],['Rose','#FB7185'],['Blue','#60A5FA'],['Amber','#FBBF24']].forEach(([n,c],i)=>{
+ const b=document.createElement('button');b.style.setProperty('--c',c);b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',!i);
+ b.onclick=()=>{document.documentElement.style.setProperty('--p',c);[...sw.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};sw.append(b)});
 
-        var prefersDark = false;
-        try {
-          prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        } catch (e) {}
-
-        var isDark = theme === 'dark' || (theme === 'system' && prefersDark);
-        var root = document.documentElement;
-        if (isDark) {
-          root.classList.add('dark');
-        } else {
-          root.classList.remove('dark');
-        }
-        root.style.colorScheme = isDark ? 'dark' : 'light';
-
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) {
-          meta.setAttribute('content', isDark ? '#000000' : '#FFFFFF');
-        }
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+const $=i=>document.getElementById(i);
+function pick(id,fn){const k=[...$(id).children];k.forEach((b,i)=>b.onclick=()=>{k.forEach(x=>x.setAttribute('aria-pressed',x===b));fn(i)})}
+function swipe(el,fn,tap){let x,y;el.onpointerdown=e=>{x=e.clientX;y=e.clientY};el.onpointerup=e=>{const dx=e.clientX-x,dy=e.clientY-y;if(Math.hypot(dx,dy)<20)tap&&tap();else fn(dx,dy)}}
+let p=760,rate=1;const show=()=>{$('pt').textContent=fmt(p);$('pl').style.width=p/LEN*100+'%'};
+swipe($('scr'),dx=>{p=Math.max(0,Math.min(LEN,p+dx));show()},()=>$('scr').classList.toggle('mini'));
+setInterval(()=>{p=(p+rate)%LEN;show()},1000);show();
+pick('spd',i=>rate=[1,1.5,2][i]);pick('sub',i=>$('cc').hidden=!!i);
+pick('view',i=>$('shelf').className='demo '+['grid','list','card'][i]);
+[...$('mine').children].forEach(b=>b.onclick=()=>{b.disabled=true;b.style.opacity=.3;const c=document.createElement('div');c.className='got';c.textContent=b.textContent;$('theirs').append(c)});
+const sc=[['Dawn hills','#f6a6a1','#3d2c6b'],['Desert dusk','#e8894a','#4a1942'],['Moonlit night','#3b4a78','#05070f'],['City skyline','#6b5b95','#111'],['Ocean sunset','#ff7e5f','#123a5a'],['Aurora night','#2dd4a8','#0b1030']];
+let n=0,left=1500,run=null;
+const sky=()=>{const[a,b,c]=sc[n];$('sn').textContent=a;$('sky').style.background=`linear-gradient(${b},${c})`};sky();
+const go=()=>{if(run){clearInterval(run);run=null}else run=setInterval(()=>{left=left?left-1:1500;$('tm').textContent=fmt(left)},1000)};
+swipe($('sky'),dx=>{n=(n+(dx<0?1:5))%6;sky()},go);$('sky').onkeydown=e=>{if(e.key==='Enter')go()};
+let g=Array(16).fill(0);
+const add=()=>{const f=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(f.length)g[f[Math.random()*f.length|0]]=2};
+const paint=()=>$('board').replaceChildren(...g.map(v=>{const d=document.createElement('div');d.textContent=v||'';if(v){d.style.background='var(--p)';d.style.opacity=Math.min(1,.55+Math.log2(v)/20)}return d}));
+function move(dx,dy){const h=Math.abs(dx)>Math.abs(dy),rev=(h?dx:dy)>0,old=g.join();
+for(let l=0;l<4;l++){const ids=[0,1,2,3].map(k=>h?l*4+k:k*4+l);if(rev)ids.reverse();const v=ids.map(i=>g[i]).filter(Boolean);
+for(let k=0;k<v.length-1;k++)if(v[k]===v[k+1]){v[k]*=2;v.splice(k+1,1)}ids.forEach((i,k)=>g[i]=v[k]||0)}
+if(g.join()!==old){add();paint()}}
+swipe($('board'),move);$('board').onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}};
+add();add();paint();
+const h=[2.1,3.4,1.2,4.6,2.8,5.3,3];
+$('bars').innerHTML=h.map((v,i)=>`<button style="height:${v*18}%" aria-label="Day ${i+1}" aria-pressed="${i==6}"></button>`).join('');
+$('hrs').textContent='3h';pick('bars',i=>$('hrs').textContent=h[i]+'h');
+</script>
+</body>
 </html>
