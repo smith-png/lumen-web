@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,800&family=Manrope:wght@400;700&family=Syne:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--k:#000;--p:#9B6BFF;--w:#EDEAF5;--s:#17141f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;margin:0}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{background:var(--k);color:var(--w);font:400 15px/1.5 Manrope,system-ui,sans-serif}
 main{max-width:1000px;margin:auto;padding:12px 12px 40px;display:grid;gap:12px;grid-template-columns:repeat(6,1fr)}
 main>*{grid-column:1/-1;min-width:0;border-radius:36px;background:var(--s);padding:26px 22px}
@@ -41,10 +41,13 @@ button{cursor:pointer}
 #play{font-size:14px!important;background:var(--s)!important}
 :focus-visible{outline:3px solid var(--w);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.fly{animation-name:gone}@keyframes gone{90%{opacity:1}100%{opacity:0}}}
-main{display:block;max-width:760px;padding:0 0 40px}
-main>*{border-radius:0;background:none;padding:64px 16px 0}
+main{max-width:1040px;padding:0 0 40px;gap:0;grid-template-columns:minmax(0,1fr)}
+main>*{grid-column:1/-1;border-radius:0;background:none;padding:40px 16px 0}
+@media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}main>.half-w{grid-column:span 1;display:flex;flex-direction:column}.half-w p{margin-bottom:18px}}
 main>header{background:var(--p);padding:48px 20px 32px}
-main>#wt{background:var(--p);padding:8px;margin-top:0}
+main>#wt{background:var(--p);padding:8px;margin-top:40px;border-radius:36px}
+#wt .note{color:var(--k);padding:0 14px 12px;font-weight:700}
+.apk{font-size:13px;margin-top:10px}
 #yours{background:none}
 .demo{border-radius:30px;margin-top:18px;background:var(--s);position:relative;overflow:hidden;user-select:none}
 .tabs{display:flex;margin-top:10px;border-bottom:2px solid var(--s)}
@@ -52,13 +55,19 @@ main>#wt{background:var(--p);padding:8px;margin-top:0}
 .tabs button[aria-pressed=true]{border-color:var(--p)}
 #scr{height:300px;display:grid;place-items:center;touch-action:pan-y;transition:.35s;cursor:pointer}
 #scr.mini{height:110px;width:55%;margin-left:45%}
-#scr b,#sky b,#hrs{font:800 min(22vw,150px)/1 "DM Sans";letter-spacing:-.05em}
+#scr,#sky{container-type:inline-size}
+#scr b,#sky b{font:800 min(26cqw,150px)/1 "DM Sans";letter-spacing:-.05em}
+#hrs{font:800 min(22vw,110px)/1 "DM Sans";letter-spacing:-.05em}
 .mini b{font-size:32px!important}.mini span{display:none}
 #cc{position:absolute;bottom:22px}
 #pl{position:absolute;left:0;bottom:0;height:6px;background:var(--p)}
 #shelf{display:grid;gap:8px;padding:8px;grid-template-columns:repeat(3,1fr)}
-#shelf div{font-weight:700}#shelf i{display:block;height:80px;border-radius:18px;background:var(--p);margin-bottom:6px}
-#shelf.list{grid-template-columns:1fr}.list div{display:flex;gap:14px;align-items:center}.list i{width:56px;height:44px!important;margin:0!important}
+#shelf>div{font-weight:700;font-size:13px;min-width:0}#shelf small{display:block;font-weight:400;opacity:.65}
+#shelf i{display:block;position:relative;height:80px;border-radius:18px;margin-bottom:6px;overflow:hidden;background:linear-gradient(var(--a,160deg),var(--x),var(--y))}
+#shelf i::after{content:attr(data-d);position:absolute;right:8px;bottom:6px;padding:1px 7px;border-radius:99px;background:#000a;color:#fff;font:700 11px Manrope;font-style:normal}
+#shelf i::before{content:"";position:absolute;inset:55% -20% -30%;border-radius:50% 50% 0 0;background:#0005}
+#shelf.list{grid-template-columns:1fr}.list div{display:flex;gap:14px;align-items:center}.list i{flex:none;width:72px;height:44px!important;margin:0!important}
+.list i::after{display:none}
 #shelf.card{grid-template-columns:1fr 1fr}.card i{height:150px!important}
 .share{display:grid;grid-template-columns:1fr 1fr;min-height:260px}
 .share>div{padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -68,35 +77,47 @@ main>#wt{background:var(--p);padding:8px;margin-top:0}
 @keyframes fill{to{background-position:left}}
 #sky{height:360px;display:grid;place-items:center;color:#fff;touch-action:pan-y;transition:background .5s;text-shadow:0 2px 16px #0008}
 #sn{position:absolute;bottom:16px;font-weight:700}
-#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;max-width:420px;touch-action:none}
-#board div{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font:800 28px "DM Sans";background:var(--k);color:var(--k)}
+.score{display:flex;gap:8px;align-items:center;margin-top:18px;max-width:420px}
+.score span{background:var(--s);border-radius:16px;padding:8px 16px;font-weight:700;position:relative}
+.score button{margin-left:auto;border:0;border-radius:99px;padding:10px 16px;background:var(--s);color:var(--w);font:700 13px Manrope}
+#gain{position:absolute;right:8px;top:0;font-style:normal;color:var(--p);opacity:0}
+#gain.go{animation:rise .6s ease-out}@keyframes rise{from{opacity:1}to{opacity:0;translate:0 -26px}}
+#board{--g:8px;--c:calc((100cqw - 5*var(--g))/4);container-type:inline-size;width:100%;max-width:420px;aspect-ratio:1;touch-action:none;margin-top:10px!important}
+.cell,.tile{position:absolute;width:var(--c);height:var(--c);left:var(--g);top:var(--g);border-radius:18px;translate:calc(var(--x)*(var(--c) + var(--g))) calc(var(--y)*(var(--c) + var(--g)))}
+.cell{background:var(--k)}
+.tile{transition:translate .14s cubic-bezier(.2,.8,.3,1)}
+.tile b{display:grid;place-items:center;width:100%;height:100%;border-radius:18px;font:800 min(9cqw,32px) "DM Sans";background:color-mix(in srgb,var(--p) var(--m),var(--k));color:var(--t)}
+.tile.new b{animation:born .18s .08s backwards}@keyframes born{from{scale:0;opacity:0}}
+.tile.merged b{animation:pop .22s .1s}@keyframes pop{45%{scale:1.16;filter:brightness(1.3)}}
+#over{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#000c;font:800 28px "DM Sans";animation:born2 .3s .2s backwards}
+#over[hidden]{display:none}@keyframes born2{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile b,#over,#gain.go{animation:none!important}}
 #hrs{display:block;margin-top:12px;color:var(--p)}
 #bars{display:flex;align-items:flex-end;gap:6px;height:180px}
 #bars button{flex:1;border:0;border-radius:12px;background:var(--s)}#bars button[aria-pressed=true]{background:var(--p)}
 .sw{display:flex;gap:10px;margin-top:18px}.sw button{border-radius:50%}
-#react button svg{display:block}#react button{height:52px;display:grid;place-items:center}#react #play{height:52px}.fly{width:170px;height:170px;display:grid;place-items:center}
+#react button svg{display:block}#react button{height:52px;display:grid;place-items:center}#react #play{height:52px}#react button{font-size:24px}
+.fly{width:170px;height:170px;display:grid;place-items:center}
 .get{display:inline-block;margin-top:18px;padding:14px 22px;border-radius:16px;background:var(--k);color:var(--w);text-decoration:none}footer a{color:var(--w)}
 </style>
 </head>
 <body>
 <main>
-<header><h1>lumen</h1><p>Your videos, music and time, in one Android app. Everything below works, so touch it.</p><a class="get" href="https://github.com/smith-png/lumen/releases/latest">Get the Android app</a></header>
-<section id="wt"><h2>Watch together</h2>
+<header><h1>lumen</h1><p>Your videos, music and time, in one Android app. Everything below works, so touch it.</p><a class="get" href="https://github.com/smith-png/lumen/releases/latest">Get the Android app</a><p class="apk">Free APK · Android 8 and up</p></header>
+<section class="half-w" id="player"><h2>Swipe anywhere to seek</h2><p>Swipe to seek. Tap for the mini player.</p><div id="scr" class="demo"><b id="pt">12:40</b><span id="cc">This line is a sample subtitle.</span><i id="pl"></i></div><div class="tabs" id="spd"><button aria-pressed="true">1×</button><button aria-pressed="false">1.5×</button><button aria-pressed="false">2×</button></div><div class="tabs" id="sub"><button aria-pressed="true">Subtitles on</button><button aria-pressed="false">Off</button></div></section>
+<section class="half-w" id="library"><h2>Your shelf, your layout</h2><p>Grid, list or cards.</p><div class="tabs" id="view"><button aria-pressed="true">Grid</button><button aria-pressed="false">List</button><button aria-pressed="false">Card</button></div><div id="shelf" class="demo grid"><div><i data-d="12:04" style="--x:#f6a6a1;--y:#3d2c6b"></i><span>Goa trip<small>Videos</small></span></div><div><i data-d="3:48" style="--x:#2dd4a8;--y:#0b1030"></i><span>Night drive<small>Music</small></span></div><div><i data-d="48:10" style="--x:#e8894a;--y:#4a1942"></i><span>Lecture 7<small>Folders</small></span></div><div><i data-d="24 songs" style="--x:#60a5fa;--y:#172554"></i><span>Road songs<small>Playlists</small></span></div><div><i data-d="8:31" style="--x:#a3e635;--y:#14532d"></i><span>Match day<small>Videos</small></span></div><div><i data-d="5:02" style="--x:#94a3b8;--y:#1e293b"></i><span>Rain loops<small>Music</small></span></div></div></section>
+<section id="wt"><h2>Watch together</h2><p class="note">Stay in sync, each on your own copy. Needs the Lumen access password.</p>
 <div id="stage" tabindex="0" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="5400">
 <div class="half a"><div class="time"></div><span class="who">You</span></div>
 <div class="half b"><div class="time"></div><span class="who">Your friend. Swipe to seek.</span></div><div id="line"></div></div>
 <div id="react"><button id="play">Play</button></div></section>
-<section id="player"><h2>Swipe anywhere to seek</h2><p>Tap the screen to drop it into the mini player.</p><div id="scr" class="demo"><b id="pt">12:40</b><span id="cc">This line is a sample subtitle.</span><i id="pl"></i></div><div class="tabs" id="spd"><button aria-pressed="true">1×</button><button aria-pressed="false">1.5×</button><button aria-pressed="false">2×</button></div><div class="tabs" id="sub"><button aria-pressed="true">Subtitles on</button><button aria-pressed="false">Off</button></div></section>
-<section id="library"><h2>Your shelf, your layout</h2><p>Pick a view and watch it rearrange.</p><div class="tabs" id="view"><button aria-pressed="true">Grid</button><button aria-pressed="false">List</button><button aria-pressed="false">Card</button></div><div id="shelf" class="demo grid"><div><i></i>Videos</div><div><i></i>Music</div><div><i></i>Folders</div><div><i></i>Playlists</div><div><i></i>Continue watching</div><div><i></i>Hidden folders</div></div></section>
-<section id="share"><h2>Send it across the table</h2><p>Tap a file and it flies to your friend.</p><div class="demo share"><div id="mine"><button>trip.mp4</button><button>song.mp3</button><button>notes.pdf</button></div><div id="theirs"><small>Friend’s phone</small></div></div></section>
-<section id="time"><h2>Time, with a view</h2><p>Swipe the sky to change the scene. Tap the clock to start.</p><div id="sky" class="demo" tabindex="0" role="button"><b id="tm">25:00</b><span id="sn">Dawn hills</span></div></section>
-<section id="games"><h2>Take a short break</h2><p>Swipe the board to play 2048. Cube and chess are in there too.</p><div id="board" class="demo" tabindex="0"></div></section>
-<section id="well"><h2>See where your hours went</h2><p>Tap a day. Sample numbers, not yours.</p><b id="hrs"></b><div id="bars"></div></section>
+<section class="half-w" id="share"><h2>Send it across the table</h2><p>Tap a file to send it.</p><div class="demo share"><div id="mine"><button>trip.mp4</button><button>song.mp3</button><button>notes.pdf</button></div><div id="theirs"><small>Friend’s phone</small></div></div></section>
+<section class="half-w" id="time"><h2>Time, with a view</h2><p>Swipe the sky, tap to start.</p><div id="sky" class="demo" tabindex="0" role="button"><b id="tm">25:00</b><span id="sn">Dawn hills</span></div></section>
+<section class="half-w" id="games"><h2>Take a short break</h2><p>2048 and a cube. Swipe to play.</p><div class="score"><span>Score <output id="pts">0</output><i id="gain"></i></span><span>Best <output id="best">0</output></span><button id="new">New game</button></div><div id="board" class="demo" tabindex="0" role="application" aria-label="2048 board. Use arrow keys."></div></section>
+<section class="half-w" id="well"><h2>See where your hours went</h2><p>Tap a day. Sample data.</p><b id="hrs"></b><div id="bars"></div></section>
 <section id="yours"><h2>Make it yours</h2><p>Tap a colour and the whole page follows. Also true black, light mode, a tablet side rail and home screen widgets.</p><div class="sw" id="sw"></div></section>
 <footer><a href="/log/">Watch together: how it works and room links</a></footer>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
-<script src="/landing/stickers.js"></script>
 <script>
 const LEN=5400,stage=document.getElementById('stage'),line=document.getElementById('line'),[A,B]=document.querySelectorAll('.time');
 let t=2538,playing=false,last=0,lag,x0=null,t0;
@@ -116,14 +137,20 @@ play.onclick=()=>{playing=!playing;play.textContent=playing?'Pause':'Play'};
 const RE={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',thanks:'🙏'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const anim=(el,n,play)=>lottie.loadAnimation({container:el,renderer:'svg',loop:false,autoplay:play,animationData:structuredClone(STICKERS[n])});
+const still={};let ready=false;
 Object.entries(RE).forEach(([n,e])=>{
- const b=document.createElement('button');b.setAttribute('aria-label',n);
- if(window.lottie){const a=anim(b,n,false);if(calm)a.goToAndStop(0,true);else{a.loop=true;a.play()}}else b.textContent=e;
+ const b=document.createElement('button');b.setAttribute('aria-label',n);b.textContent=e;
  b.onclick=()=>{const s=document.createElement('span');s.className='fly';s.style.left=25+Math.random()*50+'%';stage.append(s);
-  if(window.lottie){const a=anim(s,n,!calm);a.name=s.dataset.a=n+Math.random();if(calm)a.goToAndStop(a.totalFrames/2,true)}else s.textContent=e;
-  setTimeout(()=>{if(window.lottie)lottie.destroy(s.dataset.a);s.remove()},3000)};
- document.getElementById('react').append(b);
+  let a;if(ready){a=anim(s,n,!calm);if(calm)a.goToAndStop(a.totalFrames/2,true);if(still[n])still[n].goToAndPlay(0,true)}else s.textContent=e;
+  setTimeout(()=>{a&&a.destroy();s.remove()},3000)};
+ document.getElementById('react').append(b);still[n]=null;
 });
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.body.append(s)});
+function stickers(){
+ load('https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js').then(()=>load('/landing/stickers.js')).then(()=>{ready=true;
+  for(const n in RE){const b=document.querySelector(`#react [aria-label=${n}]`);b.textContent='';still[n]=anim(b,n,false);still[n].goToAndStop(0,true)}}).catch(()=>{});
+}
+new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();stickers()}},{rootMargin:'400px'}).observe(document.getElementById('wt'));
 function tick(now){
  if(playing&&x0===null){t=Math.min(LEN,t+(now-last)/1000);draw()}
  last=now;requestAnimationFrame(tick);
@@ -148,15 +175,33 @@ let n=0,left=1500,run=null;
 const sky=()=>{const[a,b,c]=sc[n];$('sn').textContent=a;$('sky').style.background=`linear-gradient(${b},${c})`};sky();
 const go=()=>{if(run){clearInterval(run);run=null}else run=setInterval(()=>{left=left?left-1:1500;$('tm').textContent=fmt(left)},1000)};
 swipe($('sky'),dx=>{n=(n+(dx<0?1:5))%6;sky()},go);$('sky').onkeydown=e=>{if(e.key==='Enter')go()};
-let g=Array(16).fill(0);
-const add=()=>{const f=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(f.length)g[f[Math.random()*f.length|0]]=2};
-const paint=()=>$('board').replaceChildren(...g.map(v=>{const d=document.createElement('div');d.textContent=v||'';if(v){d.style.background='var(--p)';d.style.opacity=Math.min(1,.55+Math.log2(v)/20)}return d}));
-function move(dx,dy){const h=Math.abs(dx)>Math.abs(dy),rev=(h?dx:dy)>0,old=g.join();
-for(let l=0;l<4;l++){const ids=[0,1,2,3].map(k=>h?l*4+k:k*4+l);if(rev)ids.reverse();const v=ids.map(i=>g[i]).filter(Boolean);
-for(let k=0;k<v.length-1;k++)if(v[k]===v[k+1]){v[k]*=2;v.splice(k+1,1)}ids.forEach((i,k)=>g[i]=v[k]||0)}
-if(g.join()!==old){add();paint()}}
-swipe($('board'),move);$('board').onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}};
-add();add();paint();
+const board=$('board');let tiles=[],score=0,best=0,busy=false;
+try{best=+localStorage.getItem('lumen2048')||0}catch{}
+for(let i=0;i<16;i++){const c=document.createElement('div');c.className='cell';c.style.cssText=`--x:${i%4};--y:${i>>2}`;board.append(c)}
+const over=document.createElement('div');over.id='over';over.hidden=true;over.innerHTML='No moves left<small>Tap New game</small>';
+const place=t=>{t.el.style.setProperty('--x',t.x);t.el.style.setProperty('--y',t.y)};
+function dress(t){const l=Math.log2(t.v),m=Math.min(100,22+l*10);const b=t.el.firstChild;b.textContent=t.v;b.style.setProperty('--m',m+'%');b.style.setProperty('--t',m>60?'var(--k)':'var(--w)')}
+const at=(x,y)=>tiles.find(t=>t.x===x&&t.y===y);
+function add(){const f=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++)if(!at(x,y))f.push([x,y]);if(!f.length)return;
+ const[x,y]=f[Math.random()*f.length|0],el=document.createElement('div');el.className='tile new';el.append(document.createElement('b'));
+ const t={x,y,v:Math.random()<.9?2:4,el};tiles.push(t);place(t);dress(t);board.insertBefore(el,over)}
+const stuck=()=>tiles.length===16&&tiles.every(t=>![at(t.x+1,t.y),at(t.x,t.y+1)].some(n=>n&&n.v===t.v));
+function count(gain){score+=gain;$('pts').textContent=score;if(score>best){best=score;try{localStorage.setItem('lumen2048',best)}catch{}}$('best').textContent=best;
+ if(gain){const g=$('gain');g.textContent='+'+gain;g.classList.remove('go');g.offsetWidth;g.classList.add('go')}}
+function move(dx,dy){if(busy||!over.hidden)return;const h=Math.abs(dx)>Math.abs(dy),rev=(h?dx:dy)>0,gone=[],grown=[];let moved=false;
+ tiles.forEach(t=>t.el.classList.remove('new','merged'));
+ for(let l=0;l<4;l++){const row=tiles.filter(t=>(h?t.y:t.x)===l).sort((a,b)=>((h?a.x:a.y)-(h?b.x:b.y))*(rev?-1:1));let n=0,prev=null;
+  for(const t of row){const merge=prev&&prev.v===t.v,slot=merge?n-1:n++,p=rev?3-slot:slot;
+   if((h?t.x:t.y)!==p)moved=true;if(h)t.x=p;else t.y=p;place(t);
+   if(merge){gone.push(t);grown.push(prev);prev=null}else prev=t}}
+ if(!moved){if(!calm)board.animate([{transform:'none'},{transform:h?`translateX(${rev?7:-7}px)`:`translateY(${rev?7:-7}px)`},{transform:'none'}],{duration:180});return}
+ tiles=tiles.filter(t=>!gone.includes(t));busy=true;
+ setTimeout(()=>{gone.forEach(t=>t.el.remove());let gain=0;grown.forEach(t=>{t.v*=2;gain+=t.v;dress(t);t.el.classList.add('merged')});
+  if(gain&&navigator.vibrate)navigator.vibrate(10);count(gain);add();busy=false;over.hidden=!stuck()},calm?0:110)}
+function reset(){tiles.forEach(t=>t.el.remove());tiles=[];score=0;busy=false;over.hidden=true;count(0);add();add()}
+board.append(over);$('new').onclick=reset;
+swipe(board,move);board.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}};
+reset();
 const h=[2.1,3.4,1.2,4.6,2.8,5.3,3];
 $('bars').innerHTML=h.map((v,i)=>`<button style="height:${v*18}%" aria-label="Day ${i+1}" aria-pressed="${i==6}"></button>`).join('');
 $('hrs').textContent='3h';pick('bars',i=>$('hrs').textContent=h[i]+'h');
