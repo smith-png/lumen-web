@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
@@ -14,6 +15,9 @@ import {
   ClosedCaptioning,
   CornersIn,
   CornersOut,
+  FilmStrip,
+  FastForward,
+  LockSimple,
   Pause,
   Play,
   Warning,
@@ -115,6 +119,7 @@ export function PlayPage() {
 
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const [subtitleName, setSubtitleName] = useState<string | null>(null);
   const [subtitleUrl, setSubtitleUrl] = useState<string | null>(null);
@@ -139,6 +144,10 @@ export function PlayPage() {
   } | null>(null);
 
   const [diagnostics, setDiagnostics] = useState<PlaybackDiagnostics>(INITIAL_DIAGNOSTICS);
+
+  useEffect(() => {
+    document.title = 'Lumen Player';
+  }, []);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -249,17 +258,14 @@ export function PlayPage() {
     }));
   }, []);
 
-  const handleVideoPick = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
+  const loadVideoFile = useCallback((file: File) => {
     if (videoUrlRef.current) {
       URL.revokeObjectURL(videoUrlRef.current);
     }
 
     const nextUrl = URL.createObjectURL(file);
     videoUrlRef.current = nextUrl;
+    setIsDragOver(false);
     setVideoFile(file);
     setVideoUrl(nextUrl);
     setIsPlaying(false);
@@ -270,6 +276,36 @@ export function PlayPage() {
     setControlsVisible(true);
     setSpeedMenuOpen(false);
     setDiagnostics(INITIAL_DIAGNOSTICS);
+  }, []);
+
+  const handleVideoPick = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    loadVideoFile(file);
+  };
+
+  const handleEntryDragOver = (event: ReactDragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleEntryDragLeave = (event: ReactDragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const related = event.relatedTarget as Node | null;
+    if (!related || !event.currentTarget.contains(related)) {
+      setIsDragOver(false);
+    }
+  };
+
+  const handleEntryDrop = (event: ReactDragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragOver(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) loadVideoFile(file);
   };
 
   const handleSubtitlePick = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -641,19 +677,130 @@ export function PlayPage() {
         }`
       : null;
 
-  // Before a file is picked: "Choose video file" button on black
+  // Before a file is picked: Lumen entry screen with drop zone & gesture hints
   if (!videoUrl) {
     return (
-      <main className="flex min-h-dvh w-full items-center justify-center bg-black px-6">
-        <label className="inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-full bg-[#8A6BDB] px-6 py-3 text-sm font-semibold text-[#171615] transition-opacity hover:opacity-90 active:opacity-80">
-          <span>Choose video file</span>
-          <input
-            type="file"
-            accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
-            onChange={handleVideoPick}
-            className="sr-only"
+      <main
+        className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-black text-zinc-100"
+        style={{
+          paddingTop: 'max(16px, env(safe-area-inset-top))',
+          paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
+          paddingLeft: 'max(16px, env(safe-area-inset-left))',
+          paddingRight: 'max(16px, env(safe-area-inset-right))',
+        }}
+      >
+        {/* Slowly drifting soft accent glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div
+            className="play-glow-a absolute -top-28 left-1/2 h-[380px] w-[380px] -translate-x-2/3 rounded-full opacity-30 blur-[110px] sm:h-[480px] sm:w-[480px]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(138,107,219,0.72) 0%, rgba(138,107,219,0.16) 52%, transparent 74%)',
+            }}
           />
-        </label>
+          <div
+            className="play-glow-b absolute -bottom-32 right-0 h-[360px] w-[360px] translate-x-1/4 rounded-full opacity-25 blur-[120px] sm:h-[460px] sm:w-[460px]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(155,107,255,0.62) 0%, rgba(110,75,200,0.16) 54%, transparent 76%)',
+            }}
+          />
+        </div>
+
+        {/* Top navigation bar with back link to / */}
+        <header className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-between py-2">
+          <a
+            href="/"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 backdrop-blur-md transition-[transform,background-color,border-color] duration-200 hover:border-[#8A6BDB]/50 hover:bg-white/[0.08] active:scale-95"
+          >
+            <ArrowLeft size={17} weight="bold" aria-hidden="true" />
+            <span>Back to Lumen</span>
+          </a>
+        </header>
+
+        {/* Centered picker stage */}
+        <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center py-8 sm:py-12">
+          <div className="mb-6 flex flex-col items-center text-center sm:mb-8">
+            <div className="mb-4 grid h-16 w-16 place-items-center rounded-[18px] border border-white/10 bg-[#0b0a10] shadow-[0_14px_34px_rgba(0,0,0,0.65)] sm:h-20 sm:w-20 sm:rounded-[22px]">
+              <img
+                src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png"
+                alt="Lumen"
+                className="h-12 w-12 object-contain select-none sm:h-14 sm:w-14"
+              />
+            </div>
+            <h1 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Play a video
+            </h1>
+          </div>
+
+          <label
+            onDragEnter={handleEntryDragOver}
+            onDragOver={handleEntryDragOver}
+            onDragLeave={handleEntryDragLeave}
+            onDrop={handleEntryDrop}
+            className={`group relative flex w-full cursor-pointer flex-col items-center justify-center gap-4 rounded-[28px] border border-dashed px-6 py-10 text-center transition-[transform,border-color,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1.28,0.36,1)] sm:px-10 sm:py-12 ${
+              isDragOver
+                ? 'scale-[1.015] border-[#9B6BFF] bg-[#8A6BDB]/15 shadow-[0_0_0_4px_rgba(138,107,219,0.2),0_24px_56px_rgba(0,0,0,0.65)]'
+                : 'border-white/20 bg-zinc-950/80 shadow-[0_24px_54px_rgba(0,0,0,0.6)] hover:border-[#8A6BDB]/65 hover:bg-[#12101a]'
+            }`}
+          >
+            <div
+              className={`grid h-14 w-14 place-items-center rounded-2xl border transition-[transform,background-color,border-color] duration-300 ${
+                isDragOver
+                  ? 'scale-110 border-[#9B6BFF]/60 bg-[#8A6BDB]/25 text-[#c8b4ff]'
+                  : 'border-white/10 bg-white/[0.05] text-[#9B6BFF] group-hover:scale-105 group-hover:border-[#8A6BDB]/40'
+              }`}
+              aria-hidden="true"
+            >
+              <FilmStrip size={28} weight="duotone" />
+            </div>
+
+            <div className="space-y-1">
+              <p className="font-heading text-lg font-semibold text-white sm:text-xl">
+                {isDragOver ? 'Drop video to play' : 'Drop a video or tap to browse'}
+              </p>
+              <p className="text-xs text-zinc-400 sm:text-sm">
+                MP4, MKV, WebM, MOV and more
+              </p>
+            </div>
+
+            <span className="mt-1 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#8A6BDB] px-6 py-3 text-sm font-bold text-[#141218] shadow-[0_8px_22px_rgba(138,107,219,0.32)] transition-[transform,opacity] duration-200 group-hover:scale-[1.03] group-active:scale-95">
+              <Play size={16} weight="fill" aria-hidden="true" />
+              <span>Choose video file</span>
+            </span>
+
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+              <LockSimple size={13} weight="bold" className="text-[#9B6BFF]" aria-hidden="true" />
+              <span>Your file stays on your device</span>
+            </p>
+
+            <input
+              type="file"
+              accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
+              onChange={handleVideoPick}
+              className="sr-only"
+            />
+          </label>
+
+          {/* Gesture & feature hints */}
+          <div className="mt-5 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-xs text-zinc-300">
+              <ArrowClockwise size={18} weight="bold" className="shrink-0 text-[#9B6BFF]" aria-hidden="true" />
+              <span>Double tap to skip 10s</span>
+            </div>
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-xs text-zinc-300">
+              <FastForward size={18} weight="fill" className="shrink-0 text-[#9B6BFF]" aria-hidden="true" />
+              <span>Hold anywhere for 2×</span>
+            </div>
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-xs text-zinc-300">
+              <ClosedCaptioning size={18} weight="fill" className="shrink-0 text-[#9B6BFF]" aria-hidden="true" />
+              <span>Load .srt or .vtt subtitles</span>
+            </div>
+          </div>
+        </div>
       </main>
     );
   }

@@ -3,17 +3,22 @@ import { flushSync } from 'react-dom';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import {
   ArrowClockwise,
+  ArrowLeft,
+  Broadcast,
   ChatCircle,
   CheckCircle,
   CornersIn,
   CornersOut,
   Eye,
   EyeSlash,
+  FilmStrip,
   Lock,
   PaperPlaneRight,
   Smiley,
+  StopCircle,
   Users,
   Warning,
+  WifiSlash,
   X,
 } from '@phosphor-icons/react';
 import { LumenEmblem } from '../components/LumenEmblem';
@@ -234,6 +239,49 @@ export function WatchPage() {
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isFallbackFullscreen, setIsFallbackFullscreen] = useState(false);
   const [fullscreenReactionsOpen, setFullscreenReactionsOpen] = useState(false);
+  const [shakeActive, setShakeActive] = useState(false);
+  const prevCheckingPassRef = useRef(false);
+
+  useEffect(() => {
+    const applyTheme = () => {
+      let saved = 'system';
+      try {
+        const raw = localStorage.getItem('lumen.theme');
+        if (raw === 'light' || raw === 'dark' || raw === 'system') saved = raw;
+      } catch {
+        /* storage blocked */
+      }
+      const prefersDark =
+        typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved === 'dark' || (saved === 'system' && prefersDark);
+      const root = document.documentElement;
+      root.classList.toggle('dark', isDark);
+      root.style.colorScheme = isDark ? 'dark' : 'light';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isDark ? '#000000' : '#FFFFFF');
+    };
+    applyTheme();
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    mq.addEventListener('change', applyTheme);
+    return () => mq.removeEventListener('change', applyTheme);
+  }, []);
+
+  useEffect(() => {
+    if (prevCheckingPassRef.current && !checkingPass && passError) {
+      setShakeActive(false);
+      const raf = window.requestAnimationFrame(() => setShakeActive(true));
+      const timer = window.setTimeout(() => setShakeActive(false), 460);
+      prevCheckingPassRef.current = checkingPass;
+      return () => {
+        window.cancelAnimationFrame(raf);
+        window.clearTimeout(timer);
+      };
+    }
+    prevCheckingPassRef.current = checkingPass;
+  }, [checkingPass, passError]);
 
   const myIdRef = useRef<string>(randomUuid());
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -1206,584 +1254,747 @@ export function WatchPage() {
   const inWatchView = roomStatus === 'connected' && following && Boolean(videoUrl);
 
   return (
-    <main
-      className={`mx-auto flex min-h-dvh flex-col gap-6 bg-bg px-5 py-8 font-sans text-ink transition-all duration-200 ${
-        inWatchView ? 'max-w-6xl justify-start' : 'max-w-lg justify-center'
-      }`}
-    >
-      <header className="flex items-center justify-between gap-3">
-        <a href="/" className="flex items-center gap-3 text-ink">
-          <LumenEmblem />
-          <span className="font-brand text-2xl lowercase">lumen</span>
-        </a>
+    <div className="flex min-h-dvh flex-col bg-bg font-sans text-ink">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_62%_50%_at_50%_-10%,color-mix(in_srgb,var(--lumen-accent)_20%,transparent),transparent)]"
+      />
 
-        <div className="flex items-center gap-2">
-          {inWatchView && (
-            <button
-              type="button"
-              onClick={toggleChat}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border px-3 text-xs font-semibold transition-colors duration-150 ${
-                chatOpen
-                  ? 'border-accent bg-accent-container text-ink'
-                  : 'border-subtle-outline bg-surface text-ink hover:bg-surface-high'
-              }`}
-            >
-              <ChatCircle size={16} weight="bold" />
-              <span>{chatOpen ? 'Hide chat' : 'Chat'}</span>
-            </button>
-          )}
+      <header className="sticky top-0 z-30 border-b border-subtle-outline bg-bg/75 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 safe-x sm:px-6">
+          <a href="/" className="flex items-center gap-2.5 text-ink whitespace-nowrap shrink-0">
+            <LumenEmblem className="!h-7 sm:!h-8" />
+            <span className="font-brand text-xl lowercase sm:text-2xl">lumen</span>
+          </a>
 
-          {pass && (
-            <button
-              type="button"
-              onClick={handleLock}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
-            >
-              <Lock size={15} weight="bold" />
-              Lock
-            </button>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {inWatchView && (
+              <button
+                type="button"
+                onClick={toggleChat}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[12px] border px-3 text-xs font-semibold transition-colors duration-150 whitespace-nowrap ${
+                  chatOpen
+                    ? 'border-accent bg-accent-container text-ink'
+                    : 'border-subtle-outline bg-surface text-ink hover:bg-surface-high'
+                }`}
+              >
+                <ChatCircle size={15} weight="bold" />
+                <span>{chatOpen ? 'Hide chat' : 'Chat'}</span>
+              </button>
+            )}
+
+            {pass ? (
+              <button
+                type="button"
+                onClick={handleLock}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-high whitespace-nowrap"
+              >
+                <Lock size={14} weight="bold" />
+                <span>Lock</span>
+              </button>
+            ) : (
+              <a
+                href="/"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-muted transition-colors hover:text-ink whitespace-nowrap"
+              >
+                <ArrowLeft size={14} weight="bold" />
+                <span>Home</span>
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
-      {!inWatchView && code && (
-        <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-6 text-center">
-          <p className="text-xs font-medium text-muted">Join with this code</p>
-          <h1 className="mt-2 font-heading text-4xl font-bold tracking-[0.2em] text-ink tabular-nums">
-            {code || 'No code'}
-          </h1>
-
-          <div className="mt-6 flex flex-col gap-3">
-            <a
-              href={openInLumenHref}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+      <main
+        className={`mx-auto flex w-full flex-1 flex-col safe-x pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 ${
+          inWatchView ? 'max-w-6xl justify-start' : 'max-w-lg justify-center py-8'
+        }`}
+      >
+        {!code ? (
+          <section className="mx-auto w-full rounded-[24px] border border-subtle-outline bg-surface-low p-6 sm:p-7 text-center lumen-glow">
+            <p className="text-xs font-medium text-muted">Watch together</p>
+            <h1 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-ink">
+              Enter room code
+            </h1>
+            <form
+              className="mt-5 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const typed = String(new FormData(e.currentTarget).get('room') ?? '')
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, '');
+                if (typed.length === 6) window.location.assign(`/watch/?room=${typed}`);
+              }}
             >
-              Open in Lumen
-            </a>
-            <a
-              href="https://github.com/smith-png/Lumen/releases/latest"
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-subtle-outline bg-surface px-5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
-            >
-              Get or update Lumen
-            </a>
-          </div>
-
-          <p className="mt-4 text-xs text-muted">
-            Android only. You need your own copy of the video.
-          </p>
-        </section>
-      )}
-
-      {!code && (
-        <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-6 text-center">
-          <h1 className="font-heading text-base font-semibold text-ink">Enter room code</h1>
-          <form
-            className="mt-3 space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const typed = String(new FormData(e.currentTarget).get('room') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-              if (typed.length === 6) window.location.assign(`/watch/?room=${typed}`);
-            }}
-          >
-            <input
-              name="room"
-              required
-              minLength={6}
-              maxLength={6}
-              autoCapitalize="characters"
-              autoComplete="off"
-              aria-label="Room code"
-              className="min-h-[48px] w-full rounded-[12px] border border-subtle-outline bg-surface px-3 text-center font-heading text-2xl uppercase tracking-[0.2em] text-ink"
-            />
-            <button type="submit" className="min-h-[48px] w-full rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">
-              Join
-            </button>
-          </form>
-        </section>
-      )}
-
-      {!code ? null : !pass ? (
-        <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-5">
-          <h2 className="font-heading text-base font-semibold text-ink">Room password</h2>
-          <form onSubmit={(e) => void handleUnlockSubmit(e)} className="mt-3 space-y-3">
-            <div className="flex items-center gap-2">
               <input
-                type={showPass ? 'text' : 'password'}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Password"
-                aria-label="Room password"
-                autoComplete="current-password"
-                className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm text-ink placeholder:text-muted"
+                name="room"
+                required
+                minLength={6}
+                maxLength={6}
+                autoCapitalize="characters"
+                autoComplete="off"
+                placeholder="ABC123"
+                aria-label="Room code"
+                className="min-h-[52px] w-full rounded-[14px] border border-subtle-outline bg-surface px-4 text-center font-heading text-2xl uppercase tracking-[0.24em] tabular-nums text-ink placeholder:text-muted/40"
               />
               <button
-                type="button"
-                onClick={() => setShowPass((v) => !v)}
-                aria-label={showPass ? 'Hide password' : 'Show password'}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
+                type="submit"
+                className="min-h-[48px] w-full rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
               >
-                {showPass ? <EyeSlash size={16} weight="bold" /> : <Eye size={16} weight="bold" />}
-                <span>{showPass ? 'Hide' : 'Show'}</span>
+                Join room
               </button>
+            </form>
+          </section>
+        ) : !pass ? (
+          <section
+            className={`mx-auto w-full rounded-[24px] border border-subtle-outline bg-surface-low p-6 sm:p-7 lumen-glow ${
+              shakeActive ? 'animate-shake' : ''
+            }`}
+          >
+            <div className="text-center">
+              <p className="text-xs font-medium text-muted">Room code</p>
+              <h1 className="mt-1.5 font-heading text-4xl font-bold tracking-[0.22em] text-ink tabular-nums sm:text-5xl">
+                {code}
+              </h1>
             </div>
 
-            {passError && (
-              <p role="alert" className="text-xs font-medium text-error">
-                {passError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={checkingPass}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-60"
+            <form
+              onSubmit={(e) => void handleUnlockSubmit(e)}
+              className="mt-6 space-y-3 border-t border-subtle-outline pt-5"
             >
-              {checkingPass ? 'Checking…' : 'Join room'}
-            </button>
-          </form>
-        </section>
-      ) : inWatchView && hostState ? (
-        <div
-          className={`grid grid-cols-1 gap-5 ${
-            chatOpen && !isFullscreen ? 'lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start' : ''
-          }`}
-        >
-          {/* Video + Reactions column */}
-          <div className="min-w-0 space-y-4">
-            <div
-              ref={videoContainerRef}
-              className={
-                isFallbackFullscreen
-                  ? 'fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-all duration-150'
-                  : isNativeFullscreen
-                    ? 'relative flex h-full w-full items-center justify-center overflow-hidden bg-black'
-                    : 'relative overflow-hidden rounded-[20px] border border-subtle-outline bg-black transition-all duration-150'
-              }
-            >
-              {videoUrl && (
-                <video
-                  key={videoUrl}
-                  ref={videoRef}
-                  src={videoUrl}
-                  controls
-                  controlsList="nofullscreen"
-                  playsInline
-                  onDoubleClick={(e) => e.preventDefault()}
-                  onLoadedMetadata={() => {
-                    if (followingRef.current) {
-                      applyPlaybackState(latestSyncStateRef.current);
-                    }
-                  }}
-                  onPlay={() => handleVideoUserAction('play')}
-                  onPause={() => handleVideoUserAction('pause')}
-                  onSeeked={() => handleVideoUserAction('seek')}
-                  onRateChange={() => handleVideoUserAction('rate')}
-                  className={
-                    isFullscreen
-                      ? 'block h-full w-full bg-black object-contain'
-                      : 'block max-h-[75vh] w-full bg-black'
-                  }
-                />
-              )}
-
-              {/* Top-right video container controls (reactions toggle in fullscreen + fullscreen toggle) */}
-              <div
-                className={`absolute z-30 flex items-center gap-2 ${
-                  isFallbackFullscreen
-                    ? 'top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))]'
-                    : 'top-3 right-3'
-                }`}
-              >
-                {isFullscreen && (
-                  <button
-                    type="button"
-                    onClick={() => setFullscreenReactionsOpen((open) => !open)}
-                    aria-label="Reactions"
-                    aria-expanded={fullscreenReactionsOpen}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-150 ${
-                      fullscreenReactionsOpen
-                        ? 'border-accent bg-accent text-on-accent'
-                        : 'border-white/15 bg-black/70 text-white hover:bg-black/90'
-                    }`}
-                  >
-                    <Smiley size={20} weight="bold" />
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => void toggleFullscreen()}
-                  aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white backdrop-blur-md transition-colors duration-150 hover:bg-black/90"
-                >
-                  {isFullscreen ? (
-                    <CornersIn size={20} weight="bold" />
-                  ) : (
-                    <CornersOut size={20} weight="bold" />
-                  )}
-                </button>
-              </div>
-
-              {/* Fullscreen reaction pill bar */}
-              {isFullscreen && fullscreenReactionsOpen && (
-                <div
-                  role="group"
-                  aria-label="Reactions"
-                  className={`absolute z-30 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/85 px-2 py-1 shadow-xl backdrop-blur-md transition-all duration-150 ${
-                    isFallbackFullscreen
-                      ? 'top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)] right-[max(0.75rem,env(safe-area-inset-right))]'
-                      : 'top-16 right-3'
-                  }`}
-                >
-                  {REACTIONS.map((item) => (
-                    <button
-                      key={item.kind}
-                      type="button"
-                      onClick={() => handleSendReaction(item.kind)}
-                      aria-label={item.label}
-                      title={item.label}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform duration-150 hover:scale-110 hover:bg-white/10 active:scale-95"
-                    >
-                      {item.emoji}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Host-only playback control notice */}
-              {hostOnlyNotice && (
-                <div
-                  role="status"
-                  className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 rounded-full border border-subtle-outline bg-bg/90 px-4 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur-md ${
-                    isFallbackFullscreen ? 'top-[max(1rem,env(safe-area-inset-top))]' : 'top-4'
-                  }`}
-                >
-                  Only the host can control playback
-                </div>
-              )}
-
-              {/* Floating reactions over video */}
-              <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                {floatingReactions.map((r) => (
-                  <span
-                    key={r.id}
-                    aria-hidden="true"
-                    className={`absolute bottom-14 text-3xl transition-all ${r.posClass} ${
-                      r.phase === 'enter'
-                        ? 'translate-y-4 scale-90 opacity-0 duration-200'
-                        : r.phase === 'float'
-                          ? '-translate-y-24 scale-100 opacity-100 duration-[2600ms] ease-out'
-                          : '-translate-y-36 scale-95 opacity-0 duration-300'
-                    }`}
-                  >
-                    {r.emoji}
-                  </span>
-                ))}
-              </div>
-
-              {/* New-message preview pill when chat is closed or in fullscreen */}
-              {(!chatOpen || isFullscreen) && previewMessage && (
-                <button
-                  type="button"
-                  onClick={handlePreviewPillClick}
-                  className={`absolute z-20 flex max-w-[260px] items-center gap-2 rounded-full border border-subtle-outline bg-bg/90 px-3.5 py-2 text-left text-xs text-ink shadow-lg backdrop-blur-md transition-all duration-150 hover:border-accent ${
-                    isFallbackFullscreen
-                      ? 'right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+env(safe-area-inset-bottom))]'
-                      : 'right-3 bottom-14'
-                  }`}
-                >
-                  <span className="shrink-0 font-semibold text-accent">{previewMessage.name}:</span>
-                  <span className="truncate">{previewMessage.text}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Reaction pill bar + room bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div
-                role="group"
-                aria-label="Reactions"
-                className="inline-flex items-center gap-1 rounded-full border border-subtle-outline bg-surface-low px-2 py-1"
-              >
-                {REACTIONS.map((item) => (
-                  <button
-                    key={item.kind}
-                    type="button"
-                    onClick={() => handleSendReaction(item.kind)}
-                    aria-label={item.label}
-                    title={item.label}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform duration-150 hover:scale-110 hover:bg-surface active:scale-95"
-                  >
-                    {item.emoji}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                <span>
-                  Room <span className="font-semibold text-ink tabular-nums">{code}</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Host <span className="font-semibold text-ink">{hostState.name?.trim() || 'Unknown'}</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <label className="cursor-pointer font-semibold text-accent hover:underline">
-                  <span>Change video</span>
-                  <input
-                    type="file"
-                    accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
-                    onChange={(e) => void handleVideoPick(e)}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {/* People + Chat panel (beside video on wide screens, below on phones; hidden in fullscreen) */}
-          {chatOpen && !isFullscreen && (
-            <aside className="flex flex-col rounded-[20px] border border-subtle-outline bg-surface-low transition-all duration-150">
-              <div className="border-b border-subtle-outline px-4 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-ink">
-                    <Users size={15} weight="bold" className="text-accent" />
-                    <span>People</span>
-                    <span className="font-sans text-xs font-medium tabular-nums text-muted">
-                      · {people.length}
-                    </span>
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={toggleChat}
-                    aria-label="Close chat"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface hover:text-ink"
-                  >
-                    <X size={15} weight="bold" />
-                  </button>
-                </div>
-
-                {people.length > 0 ? (
-                  <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                    {people.map((p) => {
-                      const isHost = hostId !== null && p.id === hostId;
-                      const isSelf = p.id === myIdRef.current;
-                      return (
-                        <li key={p.id} className="inline-flex items-center gap-1 text-ink">
-                          <span>{p.name}</span>
-                          {isHost && (
-                            <span className="font-semibold text-accent">(Host)</span>
-                          )}
-                          {isSelf && <span className="text-muted">(You)</span>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs text-muted">Waiting for participants…</p>
-                )}
-              </div>
-
-              <div
-                ref={chatScrollRef}
-                className="h-64 overflow-y-auto p-4 space-y-2.5 lg:h-[360px]"
-              >
-                {messages.length === 0 ? (
-                  <p className="text-xs text-muted">No messages yet.</p>
-                ) : (
-                  messages.map((msg) => (
-                    <div key={msg.id} className="text-sm leading-snug break-words">
-                      <span
-                        className={`font-semibold ${
-                          msg.from === hostId ? 'text-accent' : 'text-ink'
-                        }`}
-                      >
-                        {msg.name}
-                      </span>
-                      <span className="text-muted">: </span>
-                      <span className="text-ink/90">{msg.text}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <form
-                onSubmit={handleSendChat}
-                className="flex items-center gap-2 border-t border-subtle-outline p-3"
-              >
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value.slice(0, MAX_CHAT_LEN))}
-                  maxLength={MAX_CHAT_LEN}
-                  placeholder="Message…"
-                  aria-label="Chat message"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm text-ink placeholder:text-muted"
-                />
-                <button
-                  type="submit"
-                  disabled={!chatInput.trim()}
-                  aria-label="Send message"
-                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[12px] bg-accent px-3 text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-40"
-                >
-                  <PaperPlaneRight size={18} weight="bold" />
-                </button>
-              </form>
-            </aside>
-          )}
-        </div>
-      ) : (
-        <section className="rounded-[20px] border border-subtle-outline bg-surface-low p-5">
-          {roomStatus === 'joining' && (
-            <div className="space-y-1 text-center">
-              <h2 className="font-heading text-base font-semibold text-ink">Connecting to room…</h2>
-              <p className="text-xs text-muted">Waiting for host state on watch-{code}</p>
-            </div>
-          )}
-
-          {roomStatus === 'not_found' && (
-            <div className="space-y-3 text-center">
-              <h2 className="font-heading text-base font-semibold text-ink">
-                Room not found or ended
-              </h2>
-              <button
-                type="button"
-                onClick={() => setAttempt((a) => a + 1)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
-              >
-                <ArrowClockwise size={16} weight="bold" />
-                Try again
-              </button>
-            </div>
-          )}
-
-          {roomStatus === 'ended' && (
-            <div className="space-y-3 text-center">
-              <h2 className="font-heading text-base font-semibold text-ink">Disconnected</h2>
-              <p className="text-sm text-muted">
-                {endedReason ?? 'Room ended.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  clearPickedVideo();
-                  clearRoomSocialState();
-                  setHashChangeNotice(false);
-                  setAttempt((a) => a + 1);
-                }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
-              >
-                <ArrowClockwise size={16} weight="bold" />
-                Try again
-              </button>
-            </div>
-          )}
-
-          {roomStatus === 'connected' && hostState && (
-            <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-base font-semibold text-ink">Room active</h2>
-                <span className="text-xs font-semibold text-accent">Connected</span>
+                <h2 className="font-heading text-sm font-semibold text-ink">Room password</h2>
               </div>
 
-              <dl className="space-y-2 border-t border-subtle-outline pt-3 text-sm">
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-xs text-muted">Host</dt>
-                  <dd className="text-right font-medium text-ink">
-                    {hostState.name?.trim() || 'Unknown'}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-xs text-muted">Note</dt>
-                  <dd className="text-right text-ink break-words">
-                    {hostState.note?.trim() || '—'}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-xs text-muted">Duration</dt>
-                  <dd className="text-right font-medium tabular-nums text-ink">
-                    {formatDurationHms(hostState.duration)}
-                  </dd>
-                </div>
-              </dl>
+              <div className="flex items-center gap-2">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Enter password"
+                  aria-label="Room password"
+                  aria-invalid={Boolean(passError)}
+                  autoComplete="current-password"
+                  className={`min-h-[46px] min-w-0 flex-1 rounded-[12px] border bg-surface px-3.5 text-sm text-ink placeholder:text-muted transition-colors ${
+                    passError ? 'border-error' : 'border-subtle-outline'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  className="inline-flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-[12px] border border-subtle-outline bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-high whitespace-nowrap"
+                >
+                  {showPass ? <EyeSlash size={16} weight="bold" /> : <Eye size={16} weight="bold" />}
+                  <span>{showPass ? 'Hide' : 'Show'}</span>
+                </button>
+              </div>
 
-              <div className="space-y-3 border-t border-subtle-outline pt-4">
-                <div>
-                  <label
-                    htmlFor="watch-guest-name"
-                    className="block text-xs font-medium text-muted"
-                  >
-                    Your name
-                  </label>
-                  <input
-                    id="watch-guest-name"
-                    type="text"
-                    value={guestNameInput}
-                    onChange={(e) => handleNameChange(e.target.value)}
-                    maxLength={MAX_NAME_LEN}
-                    placeholder="Web guest"
-                    className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm text-ink placeholder:text-muted"
+              {passError && (
+                <p role="alert" className="flex items-center gap-1.5 text-xs font-medium text-error">
+                  <Warning size={14} weight="bold" />
+                  <span>{passError}</span>
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={checkingPass}
+                className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-60"
+              >
+                {checkingPass ? 'Checking…' : 'Join room'}
+              </button>
+            </form>
+
+            <div className="mt-5 space-y-2.5 border-t border-subtle-outline pt-5 text-center">
+              <a
+                href={openInLumenHref}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-subtle-outline bg-surface px-5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
+              >
+                Open in Lumen
+              </a>
+              <a
+                href="https://github.com/smith-png/Lumen/releases/latest"
+                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full px-4 text-xs font-semibold text-muted transition-colors hover:text-ink"
+              >
+                Get or update Lumen
+              </a>
+              <p className="text-xs text-muted">
+                Android only. You need your own copy of the video.
+              </p>
+            </div>
+          </section>
+        ) : inWatchView && hostState ? (
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              chatOpen && !isFullscreen
+                ? 'min-[900px]:grid-cols-[minmax(0,1fr)_360px] min-[900px]:items-start'
+                : ''
+            }`}
+          >
+            {/* 16:9 Player + Live syncing room bar */}
+            <div className="min-w-0 space-y-3">
+              <div
+                ref={videoContainerRef}
+                className={
+                  isFallbackFullscreen
+                    ? 'fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] transition-all duration-150'
+                    : isNativeFullscreen
+                      ? 'relative flex h-full w-full items-center justify-center overflow-hidden bg-black'
+                      : 'relative aspect-video w-full overflow-hidden rounded-[24px] border border-subtle-outline bg-black lumen-glow transition-all duration-150'
+                }
+              >
+                {videoUrl && (
+                  <video
+                    key={videoUrl}
+                    ref={videoRef}
+                    src={videoUrl}
+                    controls
+                    controlsList="nofullscreen"
+                    playsInline
+                    onDoubleClick={(e) => e.preventDefault()}
+                    onLoadedMetadata={() => {
+                      if (followingRef.current) {
+                        applyPlaybackState(latestSyncStateRef.current);
+                      }
+                    }}
+                    onPlay={() => handleVideoUserAction('play')}
+                    onPause={() => handleVideoUserAction('pause')}
+                    onSeeked={() => handleVideoUserAction('seek')}
+                    onRateChange={() => handleVideoUserAction('rate')}
+                    className="block h-full w-full bg-black object-contain"
                   />
-                </div>
-
-                {hashChangeNotice && (
-                  <p role="alert" className="text-xs font-medium text-error">
-                    The host changed the video. Please choose your video again.
-                  </p>
                 )}
 
-                <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high">
-                  <span>{videoFile ? 'Choose another video' : 'Choose your video'}</span>
-                  <input
-                    type="file"
-                    accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
-                    onChange={(e) => void handleVideoPick(e)}
-                    className="sr-only"
-                  />
-                </label>
+                {/* Top-right video container controls (reactions toggle in fullscreen + fullscreen toggle) */}
+                <div
+                  className={`absolute z-30 flex items-center gap-2 ${
+                    isFallbackFullscreen
+                      ? 'top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))]'
+                      : 'top-3 right-3'
+                  }`}
+                >
+                  {isFullscreen && (
+                    <button
+                      type="button"
+                      onClick={() => setFullscreenReactionsOpen((open) => !open)}
+                      aria-label="Reactions"
+                      aria-expanded={fullscreenReactionsOpen}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-150 ${
+                        fullscreenReactionsOpen
+                          ? 'border-accent bg-accent text-on-accent'
+                          : 'border-white/15 bg-black/70 text-white hover:bg-black/90'
+                      }`}
+                    >
+                      <Smiley size={20} weight="bold" />
+                    </button>
+                  )}
 
-                {videoFile && (
-                  <div className="space-y-3">
-                    <p className="truncate text-xs text-muted">{videoFile.name}</p>
-
-                    {hashingFile ? (
-                      <p className="text-xs text-muted">Checking file…</p>
-                    ) : isExactCopy ? (
-                      <div className="space-y-3">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-                          <CheckCircle size={16} weight="bold" />
-                          <span>Exact copy</span>
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleJoinAndWatch}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
-                        >
-                          Join and watch
-                        </button>
-                      </div>
+                  <button
+                    type="button"
+                    onClick={() => void toggleFullscreen()}
+                    aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white backdrop-blur-md transition-colors duration-150 hover:bg-black/90"
+                  >
+                    {isFullscreen ? (
+                      <CornersIn size={20} weight="bold" />
                     ) : (
-                      <div className="space-y-3">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-error">
-                          <Warning size={16} weight="bold" />
-                          <span>Not the same file</span>
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleJoinAndWatch}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
-                        >
-                          Watch anyway
-                        </button>
-                      </div>
+                      <CornersOut size={20} weight="bold" />
                     )}
+                  </button>
+                </div>
+
+                {/* Fullscreen reaction pill bar */}
+                {isFullscreen && fullscreenReactionsOpen && (
+                  <div
+                    role="group"
+                    aria-label="Reactions"
+                    className={`absolute z-30 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/85 px-2 py-1 shadow-xl backdrop-blur-md transition-all duration-150 ${
+                      isFallbackFullscreen
+                        ? 'top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)] right-[max(0.75rem,env(safe-area-inset-right))]'
+                        : 'top-16 right-3'
+                    }`}
+                  >
+                    {REACTIONS.map((item) => (
+                      <button
+                        key={item.kind}
+                        type="button"
+                        onClick={() => handleSendReaction(item.kind)}
+                        aria-label={item.label}
+                        title={item.label}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg transition-transform duration-150 hover:scale-110 hover:bg-white/10 active:scale-95"
+                      >
+                        {item.emoji}
+                      </button>
+                    ))}
                   </div>
                 )}
+
+                {/* Host-only playback control notice */}
+                {hostOnlyNotice && (
+                  <div
+                    role="status"
+                    className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 rounded-full border border-subtle-outline bg-bg/90 px-4 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur-md whitespace-nowrap ${
+                      isFallbackFullscreen ? 'top-[max(1rem,env(safe-area-inset-top))]' : 'top-4'
+                    }`}
+                  >
+                    Only the host can control playback
+                  </div>
+                )}
+
+                {/* Floating reactions over video */}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {floatingReactions.map((r) => (
+                    <span
+                      key={r.id}
+                      aria-hidden="true"
+                      className={`absolute bottom-14 text-3xl transition-all ${r.posClass} ${
+                        r.phase === 'enter'
+                          ? 'translate-y-4 scale-90 opacity-0 duration-200'
+                          : r.phase === 'float'
+                            ? '-translate-y-24 scale-100 opacity-100 duration-[2600ms] ease-out'
+                            : '-translate-y-36 scale-95 opacity-0 duration-300'
+                      }`}
+                    >
+                      {r.emoji}
+                    </span>
+                  ))}
+                </div>
+
+                {/* New-message preview pill when chat is closed or in fullscreen */}
+                {(!chatOpen || isFullscreen) && previewMessage && (
+                  <button
+                    type="button"
+                    onClick={handlePreviewPillClick}
+                    className={`absolute z-20 flex max-w-[260px] items-center gap-2 rounded-full border border-subtle-outline bg-bg/90 px-3.5 py-2 text-left text-xs text-ink shadow-lg backdrop-blur-md transition-all duration-150 hover:border-accent ${
+                      isFallbackFullscreen
+                        ? 'right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(3.5rem+env(safe-area-inset-bottom))]'
+                        : 'right-3 bottom-14'
+                    }`}
+                  >
+                    <span className="shrink-0 font-semibold text-accent">{previewMessage.name}:</span>
+                    <span className="truncate">{previewMessage.text}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Syncing status & room strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-subtle-outline bg-surface-low px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-accent whitespace-nowrap">
+                    <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden="true" />
+                    <span>{hostState.playing ? 'Syncing · Playing' : 'Syncing · Paused'}</span>
+                    {typeof hostState.speed === 'number' && hostState.speed !== 1 && (
+                      <span className="tabular-nums opacity-80">· {hostState.speed}×</span>
+                    )}
+                  </span>
+                  <span aria-hidden="true" className="text-muted">·</span>
+                  <span className="text-muted whitespace-nowrap">
+                    Room <span className="font-semibold text-ink tabular-nums">{code}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-muted">·</span>
+                  <span className="text-muted truncate max-w-[180px]">
+                    Host <span className="font-semibold text-ink">{hostState.name?.trim() || 'Unknown'}</span>
+                  </span>
+                  {hostState.hostOnly && (
+                    <>
+                      <span aria-hidden="true" className="text-muted">·</span>
+                      <span className="text-muted whitespace-nowrap">Host controls playback</span>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!chatOpen && (
+                    <div
+                      role="group"
+                      aria-label="Reactions"
+                      className="inline-flex items-center gap-0.5 rounded-full border border-subtle-outline bg-surface px-1.5 py-0.5"
+                    >
+                      {REACTIONS.map((item) => (
+                        <button
+                          key={item.kind}
+                          type="button"
+                          onClick={() => handleSendReaction(item.kind)}
+                          aria-label={item.label}
+                          title={item.label}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform duration-150 hover:scale-110 hover:bg-surface-high active:scale-95"
+                        >
+                          {item.emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-subtle-outline bg-surface px-3 font-semibold text-ink transition-colors hover:bg-surface-high whitespace-nowrap">
+                    <FilmStrip size={14} weight="bold" className="text-accent" />
+                    <span>Change video</span>
+                    <input
+                      type="file"
+                      accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
+                      onChange={(e) => void handleVideoPick(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
               </div>
             </div>
-          )}
-        </section>
-      )}
-    </main>
+
+            {/* People + Chat + Reactions fixed-height panel (side panel >= 900px, stacked below 900px with input pinned at bottom) */}
+            {chatOpen && !isFullscreen && (
+              <aside
+                aria-label="Room chat, people and reactions"
+                className="flex h-[clamp(340px,46dvh,440px)] min-[900px]:h-[clamp(420px,54dvh,520px)] flex-col overflow-hidden rounded-[24px] border border-subtle-outline bg-surface-low lumen-glow"
+              >
+                <div className="shrink-0 border-b border-subtle-outline px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-ink">
+                      <Users size={15} weight="bold" className="text-accent" />
+                      <span>People</span>
+                      <span className="font-sans text-xs font-medium tabular-nums text-muted">
+                        · {people.length}
+                      </span>
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={toggleChat}
+                      aria-label="Close chat"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface hover:text-ink"
+                    >
+                      <X size={15} weight="bold" />
+                    </button>
+                  </div>
+
+                  {people.length > 0 ? (
+                    <ul className="mt-2 flex max-h-[56px] flex-wrap gap-x-3 gap-y-1 overflow-y-auto lumen-scroll text-xs">
+                      {people.map((p) => {
+                        const isHost = hostId !== null && p.id === hostId;
+                        const isSelf = p.id === myIdRef.current;
+                        return (
+                          <li key={p.id} className="inline-flex items-center gap-1 text-ink">
+                            <span>{p.name}</span>
+                            {isHost && <span className="font-semibold text-accent">(Host)</span>}
+                            {isSelf && <span className="text-muted">(You)</span>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-muted">Waiting for participants…</p>
+                  )}
+                </div>
+
+                <div
+                  ref={chatScrollRef}
+                  className="min-h-0 flex-1 overflow-y-auto lumen-scroll px-4 py-3 space-y-2.5"
+                >
+                  {messages.length === 0 ? (
+                    <p className="text-xs text-muted">No messages yet.</p>
+                  ) : (
+                    messages.map((msg) => (
+                      <div key={msg.id} className="text-sm leading-snug break-words">
+                        <span
+                          className={`font-semibold ${
+                            msg.from === hostId ? 'text-accent' : 'text-ink'
+                          }`}
+                        >
+                          {msg.name}
+                        </span>
+                        <span className="text-muted">: </span>
+                        <span className="text-ink/90">{msg.text}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="mt-auto shrink-0 border-t border-subtle-outline bg-surface-low p-3">
+                  <div
+                    role="group"
+                    aria-label="Reactions"
+                    className="grid grid-cols-6 gap-1 pb-2.5"
+                  >
+                    {REACTIONS.map((item) => (
+                      <button
+                        key={item.kind}
+                        type="button"
+                        onClick={() => handleSendReaction(item.kind)}
+                        aria-label={item.label}
+                        title={item.label}
+                        className="inline-flex h-9 items-center justify-center rounded-[10px] border border-subtle-outline bg-surface text-lg transition-transform duration-150 hover:scale-105 hover:bg-surface-high active:scale-95"
+                      >
+                        {item.emoji}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleSendChat} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value.slice(0, MAX_CHAT_LEN))}
+                      maxLength={MAX_CHAT_LEN}
+                      placeholder="Message…"
+                      aria-label="Chat message"
+                      className="min-h-[42px] min-w-0 flex-1 rounded-[12px] border border-subtle-outline bg-surface px-3 text-sm text-ink placeholder:text-muted"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!chatInput.trim()}
+                      aria-label="Send message"
+                      className="inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center rounded-[12px] bg-accent px-3 text-on-accent transition-opacity duration-150 hover:opacity-90 disabled:opacity-40"
+                    >
+                      <PaperPlaneRight size={17} weight="bold" />
+                    </button>
+                  </form>
+                </div>
+              </aside>
+            )}
+          </div>
+        ) : (
+          <section className="mx-auto w-full rounded-[24px] border border-subtle-outline bg-surface-low p-6 sm:p-7 lumen-glow">
+            {/* Room header bar across waiting / disconnected / ended / ready states */}
+            <div className="flex items-center justify-between gap-3 border-b border-subtle-outline pb-4">
+              <div>
+                <p className="text-xs font-medium text-muted">Room</p>
+                <p className="font-heading text-xl font-bold tracking-[0.16em] tabular-nums text-ink">
+                  {code}
+                </p>
+              </div>
+              {roomStatus === 'joining' && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-subtle-outline bg-surface px-3 py-1 text-xs font-semibold text-muted">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" aria-hidden="true" />
+                  <span>Waiting</span>
+                </span>
+              )}
+              {roomStatus === 'connected' && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-container px-3 py-1 text-xs font-semibold text-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  <span>Connected</span>
+                </span>
+              )}
+              {roomStatus === 'not_found' && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-xs font-semibold text-error">
+                  <span>Disconnected</span>
+                </span>
+              )}
+              {roomStatus === 'ended' && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-subtle-outline bg-surface px-3 py-1 text-xs font-semibold text-muted">
+                  <span>{endedReason?.includes('removed') ? 'Disconnected' : 'Ended'}</span>
+                </span>
+              )}
+            </div>
+
+            {/* Waiting state */}
+            {roomStatus === 'joining' && (
+              <div className="py-6 text-center space-y-4">
+                <div className="relative mx-auto flex h-14 w-14 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full border border-accent/40 animate-ping"
+                  />
+                  <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-accent-container text-accent">
+                    <Broadcast size={22} weight="bold" />
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-heading text-lg font-semibold text-ink">Waiting for room…</h2>
+                  <p className="text-xs text-muted">
+                    Looking for host playback state on watch-{code}
+                  </p>
+                </div>
+                <div className="pt-1">
+                  <a
+                    href={openInLumenHref}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-subtle-outline bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-surface-high"
+                  >
+                    Open in Lumen instead
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Disconnected (unreachable / timed out) */}
+            {roomStatus === 'not_found' && (
+              <div className="py-5 text-center space-y-4">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error-container text-error">
+                  <WifiSlash size={22} weight="bold" />
+                </span>
+                <div className="space-y-1">
+                  <h2 className="font-heading text-lg font-semibold text-ink">
+                    Disconnected
+                  </h2>
+                  <p className="text-sm text-muted">
+                    Could not reach room {code}. Make sure the host still has it open in Lumen.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setAttempt((a) => a + 1)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+                  >
+                    <ArrowClockwise size={16} weight="bold" />
+                    <span>Try again</span>
+                  </button>
+                  <a
+                    href="/"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full text-xs font-semibold text-muted transition-colors hover:text-ink"
+                  >
+                    Back to Lumen
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Ended / kicked state */}
+            {roomStatus === 'ended' && (
+              <div className="py-5 text-center space-y-4">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-subtle-outline bg-surface text-muted">
+                  {endedReason?.includes('removed') ? (
+                    <WifiSlash size={22} weight="bold" className="text-error" />
+                  ) : (
+                    <StopCircle size={22} weight="bold" />
+                  )}
+                </span>
+                <div className="space-y-1">
+                  <h2 className="font-heading text-lg font-semibold text-ink">
+                    {endedReason?.includes('removed') ? 'Disconnected' : 'Room ended'}
+                  </h2>
+                  <p className="text-sm text-muted">
+                    {endedReason ?? 'Room ended.'}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearPickedVideo();
+                      clearRoomSocialState();
+                      setHashChangeNotice(false);
+                      setAttempt((a) => a + 1);
+                    }}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+                  >
+                    <ArrowClockwise size={16} weight="bold" />
+                    <span>Try again</span>
+                  </button>
+                  <a
+                    href="/"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full text-xs font-semibold text-muted transition-colors hover:text-ink"
+                  >
+                    Back to Lumen
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Connected setup: choose local file & name */}
+            {roomStatus === 'connected' && hostState && (
+              <div className="mt-4 space-y-4">
+                <dl className="space-y-2.5 text-sm">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-xs text-muted">Host</dt>
+                    <dd className="text-right font-semibold text-ink">
+                      {hostState.name?.trim() || 'Unknown'}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-xs text-muted">Note</dt>
+                    <dd className="text-right text-ink break-words">
+                      {hostState.note?.trim() || '—'}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-xs text-muted">Duration</dt>
+                    <dd className="text-right font-medium tabular-nums text-ink">
+                      {formatDurationHms(hostState.duration)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="space-y-3 border-t border-subtle-outline pt-4">
+                  <div>
+                    <label
+                      htmlFor="watch-guest-name"
+                      className="block text-xs font-medium text-muted"
+                    >
+                      Your name
+                    </label>
+                    <input
+                      id="watch-guest-name"
+                      type="text"
+                      value={guestNameInput}
+                      onChange={(e) => handleNameChange(e.target.value)}
+                      maxLength={MAX_NAME_LEN}
+                      placeholder="Web guest"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[12px] border border-subtle-outline bg-surface px-3.5 text-sm text-ink placeholder:text-muted"
+                    />
+                  </div>
+
+                  {hashChangeNotice && (
+                    <p role="alert" className="flex items-center gap-1.5 text-xs font-medium text-error">
+                      <Warning size={14} weight="bold" />
+                      <span>The host changed the video. Please choose your video again.</span>
+                    </p>
+                  )}
+
+                  <label className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-subtle-outline bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high">
+                    <FilmStrip size={17} weight="bold" className="text-accent" />
+                    <span>{videoFile ? 'Choose another video' : 'Choose your video'}</span>
+                    <input
+                      type="file"
+                      accept="video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ts,.m2ts,.ogv"
+                      onChange={(e) => void handleVideoPick(e)}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  {videoFile && (
+                    <div className="space-y-3 rounded-[16px] border border-subtle-outline bg-bg p-3.5">
+                      <p className="truncate text-xs font-medium text-muted">{videoFile.name}</p>
+
+                      {hashingFile ? (
+                        <p className="flex items-center gap-2 text-xs text-muted">
+                          <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden="true" />
+                          <span>Checking file…</span>
+                        </p>
+                      ) : isExactCopy ? (
+                        <div className="space-y-3">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+                            <CheckCircle size={16} weight="bold" />
+                            <span>Exact copy</span>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleJoinAndWatch}
+                            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+                          >
+                            Join and watch
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-error">
+                            <Warning size={16} weight="bold" />
+                            <span>Not the same file</span>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleJoinAndWatch}
+                            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-subtle-outline bg-surface px-5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
+                          >
+                            Watch anyway
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
