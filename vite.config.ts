@@ -22,6 +22,7 @@ export default defineConfig(() => {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           log: path.resolve(__dirname, 'log/index.html'),
+          setup: path.resolve(__dirname, 'setup/index.html'),
           play: path.resolve(__dirname, 'play/index.html'),
           watch: path.resolve(__dirname, 'watch/index.html'),
         },
