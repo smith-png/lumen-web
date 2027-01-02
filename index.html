@@ -9,7 +9,9 @@
 <meta property="og:description" content="Your videos, music and time, in one Android app.">
 <meta name="theme-color" content="#000000">
 <link id="favicon" rel="icon" type="image/png" href="/assets/aistudio/lumen-icon-transparent_222c4f2b.png">
+<link rel="preload" as="image" href="/assets/splash/lumen_pane_violet.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=DM+Sans:opsz,wght@9..40,700;9..40,800&family=Manrope:wght@400;700&family=Syne:wght@500&display=swap" rel="stylesheet">
+<script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-hero');</script>
 <style>
 :root{
   --k:#000;
@@ -140,10 +142,10 @@ h2{font:800 clamp(28px,5.2vw,40px)/1.05 "DM Sans",sans-serif;letter-spacing:-.03
 .nav-cta:hover{transform:translateY(-1px)}
 .nav-cta:active{transform:scale(.95)}
 
-/* ======================== HERO + 3-SLAB SPRING LOGO ======================== */
+/* ======================== HERO + CANVAS SPLASH LOCKUP ======================== */
 main>.hero{
   background:var(--p);color:var(--k);font-weight:700;
-  padding:calc(78px + env(safe-area-inset-top,0px)) 0 38px;
+  padding:calc(82px + env(safe-area-inset-top,0px)) 0 38px;
   margin:0;border-radius:0;width:100%;
   transition:background-color .28s var(--ease-out);
 }
@@ -151,56 +153,32 @@ main>.hero{
   main>.hero{padding:calc(88px + env(safe-area-inset-top,0px)) 0 44px}
 }
 .hero-lockup{
+  position:relative;
   display:flex;align-items:center;gap:clamp(12px,2.8vw,26px);
   margin-bottom:8px;
 }
 .hero-badge{
+  position:relative;z-index:2;
   width:clamp(54px,14vw,126px);height:clamp(54px,14vw,126px);
   flex:none;border-radius:25%;background:var(--k);
-  display:grid;place-items:center;overflow:hidden;
+  overflow:hidden;
   box-shadow:0 16px 36px rgba(0,0,0,.32);
+  transform-origin:center center;
+  will-change:transform;
 }
-.hero-logo-box{
-  position:relative;width:78%;height:78%;aspect-ratio:1;
+.hero-splash{
+  width:100%;height:100%;display:block;
+  filter:hue-rotate(0deg);
+  transition:filter .28s var(--ease-out);
 }
-.hero-logo-slabs{
-  position:absolute;inset:0;
-  animation:logo-slabs-out 220ms ease 960ms forwards;
+.hero-word{
+  position:relative;z-index:1;
+  flex:none;white-space:nowrap;
+  will-change:transform,opacity,clip-path;
 }
-.hero-logo-box .l-slab,.hero-logo-box .hero-logo-full{
-  position:absolute;inset:0;
-}
-.hero-logo-box .l-slab{
-  will-change:transform,opacity;
-  animation:slab-rise 700ms cubic-bezier(.22,1.2,.36,1) both;
-}
-.hero-logo-box .l-back{
-  clip-path:polygon(0% 0%,34.2% 0%,34.2% 23%,29.3% 29.3%,24.8% 38.1%,24.6% 100%,0% 100%);
-  animation-delay:0ms;
-}
-.hero-logo-box .l-mid{
-  clip-path:polygon(34.2% 0%,63.5% 0%,62.9% 12.9%,58.2% 21.5%,54.1% 32.2%,53.5% 100%,24.6% 100%,24.8% 38.1%,29.3% 29.3%,34.2% 23%);
-  animation-delay:110ms;
-}
-.hero-logo-box .l-front{
-  clip-path:polygon(63.5% 0%,62.9% 12.9%,58.2% 21.5%,54.1% 32.2%,53.5% 100%,100% 100%,100% 0%);
-  animation-delay:220ms;
-}
-.hero-logo-full{
+.js-hero .hero-badge:not(.is-init),
+.js-hero .hero-word:not(.is-init){
   opacity:0;
-  animation:logo-full-in 220ms ease 920ms forwards;
-}
-@keyframes slab-rise{
-  0%{opacity:0;transform:translateY(30%)}
-  100%{opacity:1;transform:translateY(0)}
-}
-@keyframes logo-full-in{
-  from{opacity:0}
-  to{opacity:1}
-}
-@keyframes logo-slabs-out{
-  from{opacity:1}
-  to{opacity:0}
 }
 .get{
   display:inline-block;margin-top:18px;padding:14px 22px;border-radius:16px;
@@ -1670,12 +1648,11 @@ footer.site-foot{
   @keyframes gone{90%{opacity:1}100%{opacity:0}}
   .tile,.tab-ind,#pl,.scr-track,.scr-buf,.scr-top,.scr-cat,.scr-pip-btn,.scr-times,.scr-ctrls,.scr-bot,.scr-swipe-hud,.scr-2x-pill,.bar-fill,.well-stat i,.tp-prog,.th-sw i,.m-seg-hi,.tablet,.scr-bg,#cc,.smith-ch,.js-anim .reveal,.nav-prog,.sky-dots button,.logo-tint-ov,.sh-fbtn,.sh-slot-sent,.sh-glide,.got-bar,.got-bar i,.got-tick,.cover-art img,.scr-art img,.iph-pane,.iph-mini-qr,.iph-saf-toast,.iph-ftick,.iph-fbar i,.iph-br-arrow,.iph-br-track,.iph-step,.iph-num,.iph-dir-btn,.iph-ctl,.iph-band{transition:none!important}
   .tl-card:hover .tl-thumb img,.tl-card:active .tl-thumb img,.sh-item:hover .sh-thumb img,.sh-item:active .sh-thumb img{transform:none!important}
-  .tile b,#over,#gain.go,.sh-beacon i,#hrs.pop,.ts-ring,.hero-logo-box .l-slab,.hero-logo-slabs,.hero-logo-full,.scr-ripple.is-go,.scr-ripple.is-go::before,.iph-scan-line,
+  .tile b,#over,#gain.go,.sh-beacon i,#hrs.pop,.ts-ring,.scr-ripple.is-go,.scr-ripple.is-go::before,.iph-scan-line,
   .scene .d-slow,.scene .d-med,.scene .d-fast,.scene .d-twinkle,.scene .d-float,.scene .d-aurora{
     animation:none!important;
   }
-  .hero-logo-slabs{display:none!important}
-  .hero-logo-full{opacity:1!important}
+  .hero-splash{transition:none!important}
   .js-anim .reveal{opacity:1!important;transform:none!important}
   .scene{transition:opacity .15s linear}
   .bar-fill{transform:scaleY(1)!important}
@@ -1707,30 +1684,11 @@ footer.site-foot{
 <main>
 <section class="hero" id="top">
   <div class="container">
-    <div class="hero-lockup">
-      <div class="hero-badge" aria-hidden="true">
-        <div class="hero-logo-box">
-          <div class="hero-logo-slabs">
-            <div class="l-slab l-back logo-tint">
-              <img src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" alt="">
-              <i class="logo-tint-ov"></i>
-            </div>
-            <div class="l-slab l-mid logo-tint">
-              <img src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" alt="">
-              <i class="logo-tint-ov"></i>
-            </div>
-            <div class="l-slab l-front logo-tint">
-              <img src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" alt="">
-              <i class="logo-tint-ov"></i>
-            </div>
-          </div>
-          <div class="hero-logo-full logo-tint">
-            <img src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" alt="">
-            <i class="logo-tint-ov"></i>
-          </div>
-        </div>
+    <div class="hero-lockup" id="hero-lockup">
+      <div class="hero-badge" id="hero-badge" aria-hidden="true">
+        <canvas class="hero-splash" id="hero-splash"></canvas>
       </div>
-      <h1>lumen</h1>
+      <h1 class="hero-word" id="hero-word">lumen</h1>
     </div>
     <p>Your videos, music and time, in one Android app. Everything below works, so touch it.</p>
     <a class="get" href="https://github.com/smith-png/Lumen/releases/latest">Get the Android app</a>
@@ -3016,10 +2974,256 @@ function paintFavicon(color){
 favImg.onload=()=>paintFavicon(curAccent);
 favImg.src='/assets/aistudio/lumen-icon-transparent_222c4f2b.png';
 
+/* ======================== HERO CANVAS SPLASH + LOCKUP ======================== */
+const setHeroSplashAccent=(()=>{
+  const lockup=$('hero-lockup'),badge=$('hero-badge'),wordEl=$('hero-word'),canvas=$('hero-splash');
+  if(!lockup||!badge||!wordEl||!canvas)return()=>{};
+  const ctx=canvas.getContext('2d');
+  const off=document.createElement('canvas');
+  off.width=180;off.height=384;
+  const octx=off.getContext('2d');
+
+  // Frames [scaleX, scaleY, x, y, light], back to front
+  const F=[
+    [.69,.446,-70,126,.45],
+    [.823,.587,5,94.4,.573],
+    [.985,.773,88.3,51.5,.811],
+    [1,1,204,0,1],
+    [1.29,1.29,354,-66,1]
+  ];
+  const SPLASH_MAP={
+    Purple:{src:'/assets/splash/lumen_pane_violet.png',filter:'hue-rotate(0deg)'},
+    Teal:{src:'/assets/splash/lumen_pane_teal.png',filter:'hue-rotate(0deg)'},
+    Rose:{src:'/assets/splash/lumen_pane_rose.png',filter:'hue-rotate(0deg)'},
+    Amber:{src:'/assets/splash/lumen_pane_orange.png',filter:'hue-rotate(0deg)'},
+    Blue:{src:'/assets/splash/lumen_pane_violet.png',filter:'hue-rotate(-45deg)'}
+  };
+
+  const clamp01=v=>v<0?0:v>1?1:v;
+  function makeBezier(x1,y1,x2,y2){
+    const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx;
+    const cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by;
+    const sx=u=>((ax*u+bx)*u+cx)*u;
+    const dsx=u=>(3*ax*u+2*bx)*u+cx;
+    const sy=u=>((ay*u+by)*u+cy)*u;
+    return x=>{
+      if(x<=0)return 0;
+      if(x>=1)return 1;
+      let u=x,lo=0,hi=1;
+      for(let k=0;k<6;k++){
+        const err=sx(u)-x;
+        if(Math.abs(err)<1e-6)break;
+        if(err<0)lo=u;else hi=u;
+        const d=dsx(u);
+        if(Math.abs(d)>1e-5){
+          const n=u-err/d;
+          u=(n>lo&&n<hi)?n:.5*(lo+hi);
+        }else u=.5*(lo+hi);
+      }
+      for(let k=0;k<10&&Math.abs(sx(u)-x)>1e-6;k++){
+        if(sx(u)<x)lo=u;else hi=u;
+        u=.5*(lo+hi);
+      }
+      return sy(u);
+    };
+  }
+  const easeAppear=makeBezier(0,0,.2,1);
+  const easeTurn=makeBezier(.65,0,.35,1);
+
+  const imgCache={};
+  let curSrc=SPLASH_MAP.Purple.src,activeImg=null;
+  let metrics={lockupW:0,badgeRestL:0,badgeW:0,wordRestL:0,wordW:0};
+  let startTime=null,finished=calm,rafId=0;
+
+  function sizeCanvas(){
+    const dpr=Math.min(window.devicePixelRatio||1,3);
+    const tilePx=badge.clientWidth||126;
+    const px=Math.max(128,Math.round(tilePx*1.58*dpr));
+    if(canvas.width!==px||canvas.height!==px){
+      canvas.width=px;
+      canvas.height=px;
+    }
+  }
+  function measureLockup(){
+    metrics={
+      lockupW:lockup.clientWidth,
+      badgeRestL:badge.offsetLeft,
+      badgeW:badge.offsetWidth,
+      wordRestL:wordEl.offsetLeft,
+      wordW:wordEl.offsetWidth
+    };
+    sizeCanvas();
+  }
+
+  function drawSplash(appear,turn){
+    if(!ctx)return;
+    const cw=canvas.width,ch=canvas.height;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,cw,ch);
+    if(!activeImg||!activeImg.complete||!activeImg.naturalWidth)return;
+
+    // 384x384 logical space centered inside the black tile at 78% scale so resting panes clear rounded corners
+    const scaleToTile=(cw*.78)/384;
+    const padPx=cw*.11;
+    ctx.setTransform(scaleToTile,0,0,scaleToTile,padPx,padPx);
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+
+    const phase=turn-Math.floor(turn);
+    for(let depth=-1;depth<=2;depth++){
+      const at=depth+phase;
+      const rawAlpha=at<0?1+at:at>2?1-(at-2)*1.15:1;
+      const alpha=clamp01(rawAlpha)*appear;
+      if(alpha<=.001)continue;
+
+      const i=Math.max(0,Math.min(3,Math.floor(at)+1));
+      const f=at+1-i;
+      const a=F[i],b=F[i+1];
+      const sx=a[0]+(b[0]-a[0])*f;
+      const sy=a[1]+(b[1]-a[1])*f;
+      const x=a[2]+(b[2]-a[2])*f;
+      const y=a[3]+(b[3]-a[3])*f;
+      const light=a[4]+(b[4]-a[4])*f;
+
+      let sprite=activeImg;
+      if(light<.999&&octx){
+        octx.globalCompositeOperation='source-over';
+        octx.globalAlpha=1;
+        octx.clearRect(0,0,180,384);
+        octx.drawImage(activeImg,0,0,180,384);
+        octx.globalCompositeOperation='source-atop';
+        octx.globalAlpha=1-light;
+        octx.fillStyle='#000';
+        octx.fillRect(0,0,180,384);
+        sprite=off;
+      }
+
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(sx,sy);
+      ctx.globalAlpha=alpha;
+      ctx.drawImage(sprite,0,0,180,384);
+      ctx.restore();
+    }
+  }
+
+  function applyLockup(appear,word){
+    badge.classList.add('is-init');
+    wordEl.classList.add('is-init');
+    if(word>=1){
+      badge.style.transform='';
+      wordEl.style.transform='';
+      wordEl.style.clipPath='';
+      wordEl.style.opacity='';
+      return;
+    }
+    const {lockupW,badgeRestL,badgeW,wordRestL,wordW}=metrics;
+    const scale=(1.58-.58*word)*(.7+.3*appear);
+    const dxStart=lockupW/2-(badgeRestL+badgeW/2);
+    const tx=dxStart*(1-word);
+    badge.style.transform=`translate3d(${tx.toFixed(2)}px,0,0) scale(${scale.toFixed(4)})`;
+
+    const badgeRight=badgeRestL+badgeW/2+tx+(badgeW*scale)/2;
+    const badgeRight0=lockupW/2+(badgeW*1.58)/2;
+    const wordLeft0=badgeRight0-wordW;
+    const wordLeft=wordLeft0+(wordRestL-wordLeft0)*word;
+    const wordTx=wordLeft-wordRestL;
+    const clipLeft=Math.max(0,badgeRight-wordLeft);
+
+    wordEl.style.transform=`translate3d(${wordTx.toFixed(2)}px,0,0)`;
+    wordEl.style.clipPath=clipLeft>.5?`inset(-24px -24px -24px ${clipLeft.toFixed(2)}px)`:'none';
+    wordEl.style.opacity=word.toFixed(4);
+  }
+
+  function renderAt(t){
+    const appear=easeAppear(clamp01(t/600));
+    const turn=easeTurn(clamp01((t-600)/900));
+    const word=easeTurn(clamp01((t-1750)/700));
+    drawSplash(appear,turn);
+    applyLockup(appear,word);
+    return t>=2450;
+  }
+
+  function step(now){
+    rafId=0;
+    if(startTime===null)startTime=now;
+    const done=renderAt(now-startTime);
+    if(done){
+      finished=true;
+      renderAt(2450);
+    }else{
+      rafId=requestAnimationFrame(step);
+    }
+  }
+
+  function startOrRedraw(){
+    if(calm||finished){
+      finished=true;
+      renderAt(2450);
+      return;
+    }
+    if(!rafId)rafId=requestAnimationFrame(step);
+  }
+
+  function loadVariant(name){
+    const cfg=SPLASH_MAP[name]||SPLASH_MAP.Purple;
+    curSrc=cfg.src;
+    canvas.style.filter=cfg.filter;
+    let im=imgCache[cfg.src];
+    if(!im){
+      im=new Image();
+      im.decoding='async';
+      im.onload=()=>{
+        if(curSrc!==cfg.src)return;
+        activeImg=im;
+        startOrRedraw();
+      };
+      im.onerror=()=>{
+        if(curSrc!==cfg.src)return;
+        startOrRedraw();
+      };
+      imgCache[cfg.src]=im;
+      im.src=cfg.src;
+    }
+    if(im.complete&&im.naturalWidth){
+      activeImg=im;
+      startOrRedraw();
+    }
+  }
+
+  measureLockup();
+  if('ResizeObserver'in window){
+    const ro=new ResizeObserver(()=>{
+      measureLockup();
+      if(finished)renderAt(2450);
+    });
+    ro.observe(lockup);
+    ro.observe(wordEl);
+  }
+  window.addEventListener('resize',()=>{
+    measureLockup();
+    if(finished)renderAt(2450);
+  },{passive:true});
+  if(document.fonts&&document.fonts.ready){
+    document.fonts.ready.then(()=>{
+      measureLockup();
+      if(finished)renderAt(2450);
+    });
+  }
+
+  if(calm){
+    applyLockup(1,1);
+  }else{
+    applyLockup(0,0);
+  }
+  loadVariant('Purple');
+  return loadVariant;
+})();
+
 const sw=document.getElementById('sw');
 [['Purple','#9B6BFF'],['Teal','#2DD4BF'],['Rose','#FB7185'],['Blue','#60A5FA'],['Amber','#FBBF24']].forEach(([n,c],i)=>{
  const b=document.createElement('button');b.style.setProperty('--c',c);b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',!i);
- b.onclick=()=>{document.documentElement.style.setProperty('--p',c);paintFavicon(c);[...sw.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};sw.append(b);
+ b.onclick=()=>{document.documentElement.style.setProperty('--p',c);paintFavicon(c);setHeroSplashAccent(n);[...sw.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};sw.append(b);
 });
 
 /* ======================== SLIDING TABS & SWIPE ======================== */
