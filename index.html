@@ -7,6 +7,10 @@
 <meta name="description" content="Lumen: your videos, music and time, in one Android app.">
 <meta property="og:title" content="Lumen">
 <meta property="og:description" content="Your videos, music and time, in one Android app.">
+<meta property="og:image" content="https://lumen-web-zeta.vercel.app/assets/og-small.png">
+<meta property="og:image:width" content="200">
+<meta property="og:image:height" content="200">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#000000">
 <link id="favicon" rel="icon" type="image/png" href="/assets/aistudio/lumen-icon-transparent_222c4f2b.png">
 <link rel="preload" as="image" href="/assets/splash/lumen_pane_violet.png">
@@ -472,7 +476,7 @@ main>#mockups{padding:28px 0 0;width:100%}
 }
 .tp-pill[aria-pressed="true"]{background:var(--p);color:#120d1c}
 
-/* --- Mockup 4: Nearby Share (exact avatar rings + Send & Receive tiles) --- */
+/* --- Mockup 4: Blink (exact avatar rings + Send & Receive tiles) --- */
 .ts-pane{padding:26px 30px;display:flex;flex-direction:column}
 .ts-pane h3{font:700 24px/1.1 "DM Sans",sans-serif;letter-spacing:-.02em;color:#fff}
 .ts-cols{
@@ -1756,7 +1760,7 @@ footer.site-foot{
               </button>
               <button type="button" class="th-card" data-jump="3">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg>
-                <strong>Nearby Share</strong>
+                <strong>Blink</strong>
                 <span>Send files to nearby devices</span>
               </button>
               <button type="button" class="th-card" data-scroll="#well">
@@ -1927,8 +1931,8 @@ footer.site-foot{
       </div>
     </div>
 
-    <!-- 4. NEARBY SHARE -->
-    <div class="m-slide" data-label="Nearby Share">
+    <!-- 4. BLINK -->
+    <div class="m-slide" data-label="Blink">
       <div class="tablet">
         <div class="t-screen">
           <div class="t-canvas">
@@ -1953,7 +1957,7 @@ footer.site-foot{
                 </div>
               </aside>
               <div class="t-frame ts-pane">
-                <h3>Nearby Share</h3>
+                <h3>Blink</h3>
                 <div class="ts-cols">
                   <div class="ts-left">
                     <div class="ts-rings">
@@ -2819,7 +2823,7 @@ $('m-fwd').onclick=()=>{mpPos=Math.min(.96,mpPos+.08);updateMockPlayer()};
   [...$('m-psleep').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
 });
 
-// Interactive Nearby Share mockup tiles
+// Interactive Blink mockup tiles
 $('m-send').onclick=()=>{
   $('m-sstat').textContent='Looking for nearby devices…';
   $('m-recv').classList.remove('active-rx');
