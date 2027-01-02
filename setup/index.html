@@ -29,6 +29,7 @@ a{color:#B794FF}
 ul{padding-left:18px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;margin-top:12px;border:0;border-radius:999px;background:#9B6BFF;color:#000;font:700 14px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 .alt{background:#2a2536;color:#EDEAF5;margin-left:6px}
+pre{background:#000;border-radius:16px;padding:14px;margin-top:12px;max-height:340px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;tab-size:2}
 p.msg{font-size:13px;margin-top:8px;min-height:1em}
 </style>
 </head>
@@ -46,13 +47,14 @@ p.msg{font-size:13px;margin-top:8px;min-height:1em}
   <section>
     <h2><span class="n">2</span>Run the setup SQL</h2>
     <ul>
-      <li>Copy the SQL below.</li>
+      <li>Tap <b>Copy SQL</b>.</li>
       <li>In your project, open <b>SQL Editor</b> and paste it.</li>
       <li>On the last line, type a password of 12 or more characters between the quotes.</li>
       <li>Tap <b>Run</b>. You should see “Password set”.</li>
     </ul>
     <button class="btn" id="copy" type="button">Copy SQL</button><a class="btn alt" href="/watch_setup.sql" target="_blank">View</a>
     <p class="msg" id="msg" role="status"></p>
+    <pre tabindex="0" aria-label="Setup SQL"><code id="code">Loading…</code></pre>
   </section>
 
   <section>
@@ -91,7 +93,8 @@ p.msg{font-size:13px;margin-top:8px;min-height:1em}
 <script>
 const msg = document.getElementById('msg');
 const sql = fetch('/watch_setup.sql').then(r => { if (!r.ok) throw 0; return r.text(); });
-sql.catch(() => {});
+sql.then(t => { document.getElementById('code').textContent = t; },
+  () => { document.getElementById('code').textContent = 'Could not load. Tap View.'; });
 document.getElementById('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(await sql);
