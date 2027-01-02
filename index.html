@@ -1643,7 +1643,7 @@ footer.site-foot{
 @media (prefers-reduced-motion:reduce){
   .fly{animation-name:gone}
   @keyframes gone{90%{opacity:1}100%{opacity:0}}
-  .tile,.tab-ind,#pl,.scr-track,.scr-buf,.scr-top,.scr-cat,.scr-pip-btn,.scr-times,.scr-ctrls,.scr-bot,.scr-swipe-hud,.scr-2x-pill,.bar-fill,.well-stat i,.tp-prog,.th-sw i,.m-seg-hi,.tablet,.scr-bg,#cc,.smith-ch,.js-anim .reveal,.nav-prog,.sky-dots button,.logo-tint-ov,.sh-fbtn,.sh-slot-sent,.sh-glide,.got-bar,.got-bar i,.got-tick,.cover-art img,.scr-art img,.iph-pane,.iph-mini-qr,.iph-saf-toast,.iph-ftick,.iph-fbar i,.iph-br-arrow,.iph-br-track,.iph-step,.iph-num,.iph-dir-btn,.iph-ctl,.iph-band{transition:none!important}
+  .tile,.tab-ind,#pl,.scr-track,.scr-buf,.scr-top,.scr-cat,.scr-pip-btn,.scr-times,.scr-ctrls,.scr-bot,.scr-swipe-hud,.scr-2x-pill,.bar-fill,.well-stat i,.tp-prog,.th-sw i,.m-seg-hi,.tablet,.scr-bg,#cc,.smith-ch,.js-anim .reveal,.nav-prog,.sky-dots button,.logo-tint-ov,.sh-fbtn,.sh-slot-sent,.sh-glide,.got-bar,.got-bar i,.got-tick,.cover-art img,.scr-art img,.iph-pane,.iph-mini-qr,.iph-saf-toast,.iph-ftick,.iph-fbar i,.iph-br-arrow,.iph-br-track,.iph-step,.iph-num,.iph-dir-btn,.iph-ctl,.iph-band,.m-blink{transition:none!important}
   .tl-card:hover .tl-thumb img,.tl-card:active .tl-thumb img,.sh-item:hover .sh-thumb img,.sh-item:active .sh-thumb img{transform:none!important}
   .tile b,#over,#gain.go,.sh-beacon i,#hrs.pop,.ts-ring,.scr-ripple.is-go,.scr-ripple.is-go::before,.iph-scan-line,
   .scene .d-slow,.scene .d-med,.scene .d-fast,.scene .d-twinkle,.scene .d-float,.scene .d-aurora{
@@ -1691,6 +1691,105 @@ footer.site-foot{
 .sh-cross{margin-top:20px;padding-top:12px;border-top:2px solid var(--p)}
 .sh-cross strong{display:block;font:800 17px/1.2 "DM Sans",sans-serif;letter-spacing:-.02em;margin-bottom:4px}
 .sh-cross a{color:var(--p);font-weight:700}
+
+/* ===== Mobile merged Blink & And more (phones < 760px only) ===== */
+.m-blink,.m-more{display:none}
+@media (max-width:759px){
+  /* 1. Hide app screenshot showcase below hero with no empty space */
+  main>#mockups{display:none!important}
+  .m-band-empty{display:none!important}
+
+  /* 2. Merged Blink section */
+  .m-blink{
+    display:block;width:100%;padding:28px 0 32px;
+    background:var(--k);color:var(--w);
+    transition:background-color .28s var(--ease-out),color .28s var(--ease-out);
+  }
+  .m-blink[data-tab="iphone"]{
+    background:var(--p);color:var(--k);
+  }
+  .m-blink-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-bottom:14px;
+  }
+  .m-blink-head h2{margin:0;color:inherit}
+  .m-blink-tabs{background:var(--s)}
+  .m-blink[data-tab="iphone"] .m-blink-tabs{background:var(--k)}
+  .m-blink[data-tab="iphone"] .m-blink-tabs button{color:var(--w)}
+  .m-blink[data-tab="iphone"] .m-blink-tabs button[aria-pressed="true"]{color:var(--k)}
+  .m-blink[data-tab="iphone"] :focus-visible{outline:3px solid var(--k);outline-offset:2px}
+  .m-blink[data-tab="iphone"] .iph-panel :focus-visible{outline:3px solid var(--w);outline-offset:2px}
+  .m-blink-body>[data-m-pane]{display:none}
+  .m-blink-body>[data-m-pane].is-mob-active{display:flex;flex-direction:column}
+  .m-blink-body>#iphone-share.is-mob-active{display:block}
+  .m-blink #share{padding:0;margin:0}
+  .m-blink #share>h2{font-size:clamp(20px,5.4vw,24px);margin-bottom:4px}
+  .m-blink #share>p{font-size:13.5px;margin-bottom:12px}
+  .m-blink #iphone-share{
+    margin-top:0!important;padding:0;background:transparent;
+  }
+  .m-blink #iphone-share>.container{padding-inline:0;max-width:none}
+  .m-blink .iph-head{gap:10px}
+  .m-blink .iph-head-txt h2{font-size:clamp(20px,5.4vw,24px);margin-bottom:4px}
+  .m-blink .iph-head-txt p{font-size:13.5px;line-height:1.4}
+  .m-blink .iph-dir{padding:4px;gap:2px}
+  .m-blink .iph-dir-btn{padding:8px 13px;min-height:34px;font-size:12px}
+  .m-blink .iph-panel{margin-top:12px;padding:10px;border-radius:26px}
+  .m-blink .iph-panel-top{margin-bottom:8px}
+  .m-blink .iph-ctl{width:34px;height:34px}
+  .m-blink .iph-phones{gap:6px}
+  .m-blink .iph-bridge{flex-direction:row;gap:6px;padding:0}
+  .m-blink .iph-br-track{width:28px;height:28px}
+  .m-blink .iph-br-arrow svg{width:15px;height:15px}
+  .m-blink .iph-unit{width:100%;max-width:100%}
+  .m-blink .iph-phone{height:296px;border-radius:28px}
+  .m-blink .iph-pane{padding:12px 12px 10px;gap:8px}
+  .m-blink .iph-app-name{font-size:13px}
+  .m-blink .iph-net-tag{font-size:10px;padding:4px 8px}
+  .m-blink .iph-mode-title{font-size:15px}
+  .m-blink .iph-mode-sub{font-size:11px;margin-top:2px}
+  .m-blink .iph-qr-card{padding:10px;border-radius:18px;gap:6px}
+  .m-blink .iph-qr-box{width:108px;height:108px;padding:7px;border-radius:12px}
+  .m-blink .iph-qr-cap{font-size:10.5px}
+  .m-blink .iph-wait-pill{padding:5px 10px;font-size:10.5px}
+  .m-blink .iph-cam-view{padding:10px;border-radius:18px}
+  .m-blink .iph-reticle{width:104px;height:104px}
+  .m-blink .iph-mini-qr{width:70px;height:70px;padding:5px}
+  .m-blink .iph-saf-toast{margin-top:10px;padding:6px 12px;font-size:11px}
+  .m-blink .iph-standby{padding:14px 12px;border-radius:18px;gap:7px}
+  .m-blink .iph-cam-badge{width:38px;height:38px;border-radius:12px}
+  .m-blink .iph-standby strong{font-size:13px}
+  .m-blink .iph-standby span{font-size:11px}
+  .m-blink .iph-saf-bar{padding:7px 12px;font-size:11px}
+  .m-blink .iph-xfer-list{gap:6px}
+  .m-blink .iph-file{padding:8px 10px 12px;border-radius:14px;gap:8px}
+  .m-blink .iph-ficon{width:28px;height:28px;border-radius:8px}
+  .m-blink .iph-fbar{height:5px}
+  .m-blink .iph-steps{margin-top:10px;gap:7px}
+  .m-blink .iph-step{padding:11px 13px;border-radius:18px;gap:10px}
+  .m-blink .iph-num{width:24px;height:24px;font-size:12px}
+  .m-blink .iph-step strong{font-size:14px}
+  .m-blink .iph-step small{font-size:12px;margin-top:2px}
+  .m-blink .iph-foot{margin-top:10px}
+  .m-blink .iph-facts{display:none!important}
+  .m-blink .iph-keep{font-size:12.5px;margin:0}
+
+  /* 3. Grouped "And more" section */
+  .m-more{display:block;width:100%;padding-top:44px}
+  .m-more-head{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .m-more-head h2{margin:0}
+  .m-more-tabs{width:100%;display:flex}
+  .m-more-tabs button{flex:1 1 auto;padding:8px 9px;font-size:12px;text-align:center}
+  .m-more-body>[data-m-pane]{display:none}
+  .m-more-body>[data-m-pane].is-mob-active{display:flex;flex-direction:column}
+  .m-more-body>#yours.is-mob-active{display:block}
+  .m-more-body>#yours{padding-top:0}
+  .m-more-body>#yours>.container{padding-inline:0;max-width:none}
+  .m-more-body>[data-m-pane]>h2{font-size:clamp(22px,5.8vw,26px);margin-bottom:6px}
+  .m-more-body>[data-m-pane]>p,.m-more-body>#yours>.container>p{font-size:14px;margin-bottom:14px}
+  .m-more-body>#yours>.container>h2{font-size:clamp(22px,5.8vw,26px);margin-bottom:6px}
+  .m-more-body .sw{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -2285,6 +2384,19 @@ footer.site-foot{
   </div>
 </section>
 
+<section class="m-blink" id="m-blink" data-tab="android" aria-label="Blink file sharing">
+  <div class="container">
+    <div class="m-blink-head">
+      <h2>Blink</h2>
+      <div class="seg-pills m-blink-tabs" id="m-blink-tabs" role="tablist" aria-label="Blink platform">
+        <button type="button" role="tab" data-tab="android" aria-pressed="true" aria-selected="true">Android</button>
+        <button type="button" role="tab" data-tab="iphone" aria-pressed="false" aria-selected="false">iPhone</button>
+      </div>
+    </div>
+    <div class="m-blink-body" id="m-blink-body"></div>
+  </div>
+</section>
+
 <div class="band">
   <div class="container two-col ps-pair">
     <section class="half-w" id="player">
@@ -2362,7 +2474,7 @@ footer.site-foot{
   </div>
 </section>
 
-<div class="band">
+<div class="band" data-m-band="share-time">
   <div class="container two-col">
     <section class="half-w" id="share">
       <h2>Send it across the table</h2>
@@ -2443,7 +2555,7 @@ footer.site-foot{
   </div>
 </div>
 
-<div class="band">
+<div class="band" data-m-band="games-well">
   <div class="container two-col">
     <section class="half-w" id="games">
       <h2>Take a short break</h2>
@@ -2470,6 +2582,21 @@ footer.site-foot{
     <h2>Make it yours</h2>
     <p>Tap a colour and the whole page follows. Also true black, light mode, a tablet side rail and home screen widgets.</p>
     <div class="sw" id="sw"></div>
+  </div>
+</section>
+
+<section class="m-more" id="m-more" data-tab="timers" aria-label="And more">
+  <div class="container">
+    <div class="m-more-head">
+      <h2>And more</h2>
+      <div class="seg-pills m-more-tabs" id="m-more-tabs" role="tablist" aria-label="More features">
+        <button type="button" role="tab" data-tab="timers" aria-pressed="true" aria-selected="true">Timers</button>
+        <button type="button" role="tab" data-tab="games" aria-pressed="false" aria-selected="false">Games</button>
+        <button type="button" role="tab" data-tab="well" aria-pressed="false" aria-selected="false">Wellbeing</button>
+        <button type="button" role="tab" data-tab="colours" aria-pressed="false" aria-selected="false">Colours</button>
+      </div>
+    </div>
+    <div class="m-more-body" id="m-more-body"></div>
   </div>
 </section>
 
@@ -2792,7 +2919,11 @@ new ResizeObserver(scaleMockups).observe(track);
 document.querySelectorAll('.th-card').forEach(card=>{
   card.onclick=()=>{
     if(card.dataset.jump!==undefined)goToSlide(+card.dataset.jump);
-    else if(card.dataset.scroll)document.querySelector(card.dataset.scroll).scrollIntoView({behavior:calm?'auto':'smooth'});
+    else if(card.dataset.scroll){
+      const fn=window.__lumenGoSection;
+      if(fn)fn(card.dataset.scroll);
+      else{const t=document.querySelector(card.dataset.scroll);if(t)t.scrollIntoView({behavior:calm?'auto':'smooth'});}
+    }
   };
 });
 $('m-splash').onclick=()=>{
@@ -3925,10 +4056,18 @@ else hrs.textContent='0.0h';
   showWellDay(i,true);
   if(!calm){hrs.classList.remove('pop');hrs.offsetWidth;hrs.classList.add('pop')}
 });
+let wellAnimated=calm;
+function activateWell(){
+  bars.classList.add('is-in');
+  if(!wellAnimated){
+    wellAnimated=true;
+    const activeIdx=Math.max(0,[...bars.children].findIndex(b=>b.getAttribute('aria-pressed')==='true'));
+    countHours(WELL_DAYS[activeIdx].t);
+  }
+}
 new IntersectionObserver((es,o)=>{
   if(es[0].isIntersecting){
-    bars.classList.add('is-in');
-    countHours(WELL_DAYS[6].t);
+    activateWell();
     o.disconnect();
   }
 },{threshold:.2}).observe($('well'));
@@ -3948,7 +4087,7 @@ window.addEventListener('resize',queueScrollProg,{passive:true});
 updateScrollProg();
 
 /* ======================== SECTION SCROLL REVEAL ======================== */
-const revealEls=[...document.querySelectorAll('main section:not(.hero),footer.site-foot')];
+const revealEls=[...document.querySelectorAll('main section:not(.hero):not(.m-blink),footer.site-foot')];
 if(!calm&&'IntersectionObserver'in window){
   revealEls.forEach(el=>{
     el.classList.add('reveal');
@@ -4210,6 +4349,13 @@ smithMark.addEventListener('touchend',()=>{setTimeout(()=>{smithActive=false;que
     if(document.hidden)clearTimeout(stepTimer);
     else if(inView)scheduleNext();
   });
+  window.__lumenIphRefresh=()=>{
+    const r=root.getBoundingClientRect();
+    const shown=root.offsetParent!==null&&r.width>0&&r.height>0;
+    inView=shown&&r.bottom>0&&r.top<window.innerHeight;
+    if(inView)scheduleNext();
+    else clearTimeout(stepTimer);
+  };
 
   renderStep(0);
 })();
@@ -4232,6 +4378,172 @@ document.addEventListener('visibilitychange',()=>{
     if(id==='mockups')mockupsVisible=!paused;
   });
 });
+
+/* ======================== MOBILE LAYOUT MANAGER (< 760px ONLY) ======================== */
+(()=>{
+  const mq=matchMedia('(max-width:759px)');
+  const mBlink=$('m-blink'),mBlinkBody=$('m-blink-body');
+  const mMore=$('m-more'),mMoreBody=$('m-more-body');
+  const iphSec=$('iphone-share'),shareSec=$('share');
+  const timeSec=$('time'),gamesSec=$('games'),wellSec=$('well'),yoursSec=$('yours');
+  const bandShareTime=document.querySelector('[data-m-band="share-time"]');
+  const bandGamesWell=document.querySelector('[data-m-band="games-well"]');
+  if(!mBlink||!mMore||!iphSec||!shareSec||!timeSec||!gamesSec||!wellSec||!yoursSec)return;
+
+  const nodes=[iphSec,shareSec,timeSec,gamesSec,wellSec,yoursSec];
+  const anchors=nodes.map(el=>{
+    const c=document.createComment('home:'+el.id);
+    el.parentNode.insertBefore(c,el);
+    return {el,anchor:c};
+  });
+
+  const BLINK_MAP={android:shareSec,iphone:iphSec};
+  const MORE_MAP={timers:timeSec,games:gamesSec,well:wellSec,colours:yoursSec};
+  const SECTION_TO_TAB={
+    'share':{group:'blink',tab:'android',idx:0,host:mBlink},
+    'iphone-share':{group:'blink',tab:'iphone',idx:1,host:mBlink},
+    'time':{group:'more',tab:'timers',idx:0,host:mMore},
+    'games':{group:'more',tab:'games',idx:1,host:mMore},
+    'well':{group:'more',tab:'well',idx:2,host:mMore},
+    'yours':{group:'more',tab:'colours',idx:3,host:mMore}
+  };
+
+  let curBlink='android',curMore='timers',isMobile=false;
+
+  const syncAria=(id,activeIdx)=>{
+    const btns=[...$(id).querySelectorAll('button[role="tab"]')];
+    btns.forEach((b,i)=>{
+      const on=i===activeIdx;
+      b.setAttribute('aria-pressed',String(on));
+      b.setAttribute('aria-selected',String(on));
+    });
+  };
+
+  function showBlinkTab(tab){
+    curBlink=tab in BLINK_MAP?tab:'android';
+    mBlink.dataset.tab=curBlink;
+    Object.entries(BLINK_MAP).forEach(([k,el])=>{
+      const on=k===curBlink;
+      el.classList.toggle('is-mob-active',on);
+      if(on&&isMobile)el.classList.add('is-in');
+    });
+    syncAria('m-blink-tabs',curBlink==='android'?0:1);
+    requestAnimationFrame(()=>{
+      if(window.__lumenIphRefresh)window.__lumenIphRefresh();
+      queueScrollProg();
+    });
+  }
+
+  function showMoreTab(tab){
+    curMore=tab in MORE_MAP?tab:'timers';
+    mMore.dataset.tab=curMore;
+    const order=['timers','games','well','colours'];
+    Object.entries(MORE_MAP).forEach(([k,el])=>{
+      const on=k===curMore;
+      el.classList.toggle('is-mob-active',on);
+      if(on&&isMobile)el.classList.add('is-in');
+    });
+    syncAria('m-more-tabs',Math.max(0,order.indexOf(curMore)));
+    if(isMobile){
+      requestAnimationFrame(()=>{
+        if(curMore==='timers')renderSkyClock();
+        else if(curMore==='well')activateWell();
+        queueScrollProg();
+      });
+    }
+  }
+
+  pick('m-blink-tabs',i=>showBlinkTab(i===1?'iphone':'android'));
+  pick('m-more-tabs',i=>showMoreTab(['timers','games','well','colours'][i]));
+
+  function applyMode(mob){
+    if(mob===isMobile)return;
+    isMobile=mob;
+    if(mob){
+      // Move existing nodes (no cloning, preserves all listeners & IDs)
+      [shareSec,iphSec].forEach(el=>{
+        el.setAttribute('data-m-pane','blink');
+        mBlinkBody.appendChild(el);
+      });
+      [timeSec,gamesSec,wellSec,yoursSec].forEach(el=>{
+        el.setAttribute('data-m-pane','more');
+        mMoreBody.appendChild(el);
+      });
+      if(bandShareTime)bandShareTime.classList.add('m-band-empty');
+      if(bandGamesWell)bandGamesWell.classList.add('m-band-empty');
+      mBlink.classList.add('is-in');
+      showBlinkTab(curBlink);
+      showMoreTab(curMore);
+    }else{
+      // Restore every node back to its exact original desktop position
+      anchors.forEach(({el,anchor})=>{
+        el.removeAttribute('data-m-pane');
+        el.classList.remove('is-mob-active');
+        el.classList.add('is-in');
+        anchor.parentNode.insertBefore(el,anchor.nextSibling);
+      });
+      if(bandShareTime)bandShareTime.classList.remove('m-band-empty');
+      if(bandGamesWell)bandGamesWell.classList.remove('m-band-empty');
+      requestAnimationFrame(()=>{
+        if(window.__lumenIphRefresh)window.__lumenIphRefresh();
+        if(typeof scaleMockups==='function')scaleMockups();
+        if(typeof positionSegHi==='function')positionSegHi(activeSlide,false);
+        queueScrollProg();
+      });
+    }
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  // Click tab programmatically so pick()'s sliding capsule moves smoothly too
+  function selectTabBtn(containerId,idx){
+    const btn=$(containerId)?.querySelectorAll('button[role="tab"]')[idx];
+    if(btn)btn.click();
+  }
+
+  function goToSection(sel){
+    if(!sel||typeof sel!=='string'||!sel.startsWith('#'))return false;
+    const id=sel.slice(1);
+    const info=SECTION_TO_TAB[id];
+    let target=document.getElementById(id);
+    if(isMobile&&info){
+      info.host.classList.add('is-in');
+      if(info.group==='blink')selectTabBtn('m-blink-tabs',info.idx);
+      else selectTabBtn('m-more-tabs',info.idx);
+      target=info.host;
+    }
+    if(!target)return false;
+    requestAnimationFrame(()=>{
+      target.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+    });
+    return true;
+  }
+  window.__lumenGoSection=goToSection;
+
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('a[href^="#"]');
+    if(!a)return;
+    const href=a.getAttribute('href');
+    if(href&&href.length>1&&SECTION_TO_TAB[href.slice(1)]){
+      if(isMobile){
+        e.preventDefault();
+        goToSection(href);
+        try{history.replaceState(null,'',href)}catch{}
+      }
+    }
+  });
+  window.addEventListener('hashchange',()=>{
+    if(isMobile&&location.hash&&SECTION_TO_TAB[location.hash.slice(1)]){
+      goToSection(location.hash);
+    }
+  });
+
+  applyMode(mq.matches);
+  if(isMobile&&location.hash&&SECTION_TO_TAB[location.hash.slice(1)]){
+    goToSection(location.hash);
+  }
+  if(mq.addEventListener)mq.addEventListener('change',e=>applyMode(e.matches));
+  else if(mq.addListener)mq.addListener(e=>applyMode(e.matches));
+})();
 </script>
 </body>
 </html>
