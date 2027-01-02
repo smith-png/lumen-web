@@ -23,9 +23,40 @@ import {
 } from '@phosphor-icons/react';
 import { LumenEmblem } from '../components/LumenEmblem';
 
-const SUPABASE_URL = 'https://phlxguksbibwshimslhi.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_UM-ZiO8TOcNuJ2uG2SSZLQ_xxrntm-Q';
-const PASS_STORAGE_KEY = 'lumen-watch-pass';
+const DEFAULT_URL = 'https://phlxguksbibwshimslhi.supabase.co';
+const DEFAULT_KEY = 'sb_publishable_UM-ZiO8TOcNuJ2uG2SSZLQ_xxrntm-Q';
+
+// Only a public key may come from a link: a publishable key or a legacy anon JWT.
+function isPublicKey(key: string): boolean {
+  if (/^sb_publishable_[A-Za-z0-9_-]{10,100}$/.test(key)) return true;
+  try {
+    const body = key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(body)).role === 'anon';
+  } catch {
+    return false;
+  }
+}
+
+// A room link may name its own server: /watch/?room=ABC123#ref=…&key=…
+// Only a project ref is accepted, never a URL. null means the link is broken.
+function readServer(): { ref: string; url: string; key: string } | null {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  if (!params.has('ref') && !params.has('key')) {
+    return { ref: '', url: DEFAULT_URL, key: DEFAULT_KEY };
+  }
+  const ref = params.get('ref') ?? '';
+  const key = params.get('key') ?? '';
+  if (!/^[a-z0-9]{20}$/.test(ref) || !isPublicKey(key)) return null;
+  return { ref, url: `https://${ref}.supabase.co`, key };
+}
+
+const linkServer = readServer();
+const BAD_LINK = linkServer === null;
+const SERVER = linkServer ?? { ref: '', url: DEFAULT_URL, key: DEFAULT_KEY };
+// Each server has its own saved password, so one is never sent to another.
+const PASS_STORAGE_KEY = SERVER.ref ? `lumen-watch-pass:${SERVER.ref}` : 'lumen-watch-pass';
+window.addEventListener('hashchange', () => window.location.reload());
+
 const NAME_STORAGE_KEY = 'lumen-watch-name';
 const JOIN_TIMEOUT_MS = 8000;
 const BEAT_INTERVAL_MS = 15000;
@@ -36,7 +67,7 @@ const MAX_NAME_LEN = 40;
 const MAX_CHAT_LEN = 300;
 const MAX_CHAT_HISTORY = 100;
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabase = createClient(SERVER.url, SERVER.key);
 
 type ReactionKind = 'like' | 'love' | 'laugh' | 'wow' | 'sad' | 'thanks';
 
@@ -198,7 +229,7 @@ export function WatchPage() {
   const [code] = useState(() => getRoomCode());
   const [pass, setPass] = useState(() => {
     try {
-      return localStorage.getItem(PASS_STORAGE_KEY) ?? '';
+      return BAD_LINK ? '' : (localStorage.getItem(PASS_STORAGE_KEY) ?? '');
     } catch {
       return '';
     }
@@ -659,10 +690,10 @@ export function WatchPage() {
     setPassError(null);
 
     try {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_watch_password`, {
+      const response = await fetch(`${SERVER.url}/rest/v1/rpc/check_watch_password`, {
         method: 'POST',
         headers: {
-          apikey: SUPABASE_KEY,
+          apikey: SERVER.key,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ pass: draft }),
@@ -1310,7 +1341,17 @@ export function WatchPage() {
           inWatchView ? 'max-w-6xl justify-start' : 'max-w-lg justify-center py-8'
         }`}
       >
-        {!code ? (
+        {SERVER.ref && (
+          <p className="mb-3 break-all text-center text-xs text-muted">
+            Custom server: {SERVER.ref}.supabase.co
+          </p>
+        )}
+        {BAD_LINK ? (
+          <section className="mx-auto w-full rounded-[24px] border border-subtle-outline bg-surface-low p-6 text-center">
+            <h1 className="font-heading text-xl font-bold text-ink">This room link is broken</h1>
+            <p className="mt-2 text-sm text-muted">Ask the host to send the link again.</p>
+          </section>
+        ) : !code ? (
           <section className="mx-auto w-full rounded-[24px] border border-subtle-outline bg-surface-low p-6 sm:p-7 text-center lumen-glow">
             <p className="text-xs font-medium text-muted">Watch together</p>
             <h1 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-ink">
@@ -1407,12 +1448,12 @@ export function WatchPage() {
             </form>
 
             <div className="mt-5 space-y-2.5 border-t border-subtle-outline pt-5 text-center">
-              <a
+              {!SERVER.ref && (<a
                 href={openInLumenHref}
                 className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-subtle-outline bg-surface px-5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-high"
               >
                 Open in Lumen
-              </a>
+              </a>)}
               <a
                 href="https://github.com/smith-png/Lumen/releases/latest"
                 className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full px-4 text-xs font-semibold text-muted transition-colors hover:text-ink"
@@ -1803,12 +1844,12 @@ export function WatchPage() {
                   </p>
                 </div>
                 <div className="pt-1">
-                  <a
+                  {!SERVER.ref && (<a
                     href={openInLumenHref}
                     className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-subtle-outline bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-surface-high"
                   >
                     Open in Lumen instead
-                  </a>
+                  </a>)}
                 </div>
               </div>
             )}
