@@ -1794,15 +1794,27 @@ footer.site-foot{
 }
 :root.light .nb-tint{background:linear-gradient(to bottom,rgba(255,255,255,.9),rgba(255,255,255,.6) 60%,transparent)}
 :root.light{--k:#fff;--w:#171615;--s:#f1edfa;--p:#7443de;color-scheme:light}
-:root.light :is(#mockups,.iph-phone,#share-demo){--k:#000;--w:#EDEAF5;--s:#17141f;--p:#9B6BFF;color-scheme:dark}
-:where(:root.light) :is(#mockups,.iph-phone,#share-demo){color:var(--w)}
-#set{margin:auto;width:min(340px,calc(100% - 32px));border:0;border-radius:28px;padding:20px;background:var(--s);color:var(--w)}
-#set::backdrop{background:#0009;backdrop-filter:blur(8px)}
-#set h2{font-size:18px;margin-bottom:12px}
+:root.light :is(.iph-phone,#stage,#mockups){--k:#000;--w:#EDEAF5;--s:#17141f;--p:#9B6BFF;color-scheme:dark}
+:where(:root.light) :is(.iph-phone,#stage,#mockups){color:var(--w)}
 .seg{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--k)}
 .seg button{flex:1;min-height:40px;border:0;border-radius:99px;background:none;color:inherit;font:600 13px Manrope,sans-serif}
 .seg button[aria-pressed=true]{background:var(--p);color:var(--k)}
-#set a,#set>form button{display:block;width:100%;margin-top:12px;padding:10px;text-align:center;color:inherit;font:600 14px Manrope,sans-serif;background:none;border:0;text-decoration:none}
+#set{position:fixed;inset:calc(62px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 500px)) auto auto;margin:0;width:230px;padding:6px;border:1px solid color-mix(in srgb,var(--p) 35%,transparent);border-radius:22px;background:color-mix(in srgb,var(--s) 92%,transparent);color:var(--w);backdrop-filter:blur(18px);box-shadow:0 18px 40px #0007}
+#set>*:not(hr){display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;border:0;border-radius:16px;background:none;color:inherit;font:600 14px Manrope,sans-serif;text-decoration:none;cursor:pointer}
+#set>*:hover{background:color-mix(in srgb,var(--p) 14%,transparent)}
+#set [aria-pressed=true]{background:var(--p);color:var(--k)}
+#set [aria-pressed=true]::after{content:"✓"}
+#set hr{border:0;border-top:1px solid color-mix(in srgb,var(--w) 14%,transparent);margin:6px 10px}
+#set:not(:popover-open){display:none}
+/* light mode: surfaces that were written for dark only */
+:root.light #share-demo,:root.light .sh-phone{background:var(--s);border-color:#d9d0f0}
+:root.light .sh-phone{background:#fff}
+:root.light .m-seg{border-color:#ded6f2}
+#mockups .m-seg-wrap{--s:#17141f}
+:root.light #mockups .m-seg-wrap{--s:#f1edfa;--w:#171615;--k:#fff;--p:#7443de}
+:root.light .m-seg-btn:not([aria-pressed=true]){color:#4d4758}
+:root.light footer.site-foot{background:var(--s);border-top-color:#ded6f2}
+:root.light footer.site-foot .star-card,:root.light footer.site-foot .foot-pill:not(.accent),:root.light footer.site-foot .smith-card{background:#fff}
 .easy{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:20px 0}
 .easy li{background:var(--k);color:var(--w);border-radius:24px;padding:18px}
 .easy strong{display:block;font-size:17px}
@@ -1818,23 +1830,18 @@ footer.site-foot{
 <i class="nb nb-tint" aria-hidden="true"></i>
 <header class="site-nav" id="site-nav">
   <div class="container nav-in">
-    <a class="nav-brand" href="#top" aria-haspopup="dialog" aria-label="lumen settings" onclick="event.preventDefault();applyTheme();document.getElementById('set').showModal()">
+    <a class="nav-brand" href="#top">
       <span class="logo-tint nav-logo" aria-hidden="true">
         <img src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" alt="">
         <i class="logo-tint-ov"></i>
       </span>
       <span>lumen</span>
     </a>
-    <button type="button" aria-label="Theme" aria-haspopup="dialog" onclick="applyTheme();document.getElementById('set').showModal()" style="margin-left:auto;margin-right:8px;width:36px;height:36px;flex:none;border:0;border-radius:99px;background:var(--s);color:var(--w);font-size:18px;pointer-events:auto">◐</button>
+    <button type="button" aria-label="Theme" popovertarget="set" onclick="applyTheme()" style="margin-left:auto;margin-right:8px;width:36px;height:36px;flex:none;border:0;border-radius:99px;background:var(--s);color:var(--w);font-size:18px;pointer-events:auto">◐</button>
     <a class="nav-cta" href="https://github.com/smith-png/Lumen/releases/latest">Get the app</a>
   </div>
 </header>
-<dialog id="set" aria-labelledby="set-t" onclick="if(event.target===this)this.close()">
-  <h2 id="set-t">Theme</h2>
-  <div class="seg" role="group" aria-labelledby="set-t"><button type="button" data-theme-opt="system" onclick="applyTheme('system')">System</button><button type="button" data-theme-opt="light" onclick="applyTheme('light')">Light</button><button type="button" data-theme-opt="dark" onclick="applyTheme('dark')">Dark</button></div>
-  <a href="/setup/">Set up your own server</a>
-  <form method="dialog"><button>Close</button></form>
-</dialog>
+<div id="set" popover role="menu" aria-label="Theme"><button type="button" role="menuitemradio" data-theme-opt="system" onclick="applyTheme('system');document.getElementById('set').hidePopover()">System</button><button type="button" role="menuitemradio" data-theme-opt="light" onclick="applyTheme('light');document.getElementById('set').hidePopover()">Light</button><button type="button" role="menuitemradio" data-theme-opt="dark" onclick="applyTheme('dark');document.getElementById('set').hidePopover()">Dark</button><hr><a role="menuitem" href="/setup/">Set up your own server</a></div>
 <main>
 <section class="hero" id="top">
   <div class="container">
@@ -2329,6 +2336,7 @@ footer.site-foot{
       <div class="wt-track" aria-hidden="true"><div id="line"></div></div>
     </div>
     <div id="react"><button id="play">Play</button></div>
+    <a class="get" href="/setup/">Set up your own server</a>
   </div>
 </section>
 
