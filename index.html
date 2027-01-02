@@ -1659,6 +1659,20 @@ footer.site-foot{
   .got.is-done .got-bar{display:none}
   .got.is-done .got-tick{opacity:1!important;transform:none!important}
 }
+/* ===== Phone fixes ===== */
+@media (max-width:759px){
+  :root{--pad:18px}
+  .nb{height:calc(88px + env(safe-area-inset-top,0px))}
+  .star-card{padding:16px;gap:10px}
+  .star-left{gap:12px}
+  .star-text{min-width:0}
+  .star-text span{white-space:normal;overflow-wrap:anywhere}
+  .star-right{gap:8px}
+  .share{grid-template-columns:minmax(0,1fr)}
+  .sh-rx-list{min-height:150px}
+  .iph-panel{padding:10px}
+  .iph-pane{padding:16px 14px 14px}
+}
 </style>
 </head>
 <body>
