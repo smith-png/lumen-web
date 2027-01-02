@@ -1632,15 +1632,8 @@ footer.site-foot{
 .iph-step strong{display:block;font:700 15px/1.2 "DM Sans",sans-serif;color:inherit}
 .iph-step small{display:block;margin-top:4px;font:400 13px/1.4 Manrope,sans-serif;color:inherit;opacity:.8}
 
-/* Black pills matching hero button style */
 .iph-foot{
   margin-top:18px;
-}
-.iph-chips{display:flex;flex-wrap:wrap;gap:8px}
-.iph-chip{
-  display:inline-flex;align-items:center;padding:11px 17px;border-radius:99px;
-  background:var(--k);color:var(--w);border:0;
-  font:700 13px/1.2 Manrope,sans-serif;
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -1687,6 +1680,10 @@ footer.site-foot{
   .m-seg-btn{padding:10px 8px;font-size:12.5px}
   #mockups+.iph-band{margin-top:32px}
 }
+.iph-facts{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.iph-facts li{border-top:2px solid var(--k);padding:12px 0 16px;font:800 17px/1.2 "DM Sans",sans-serif;letter-spacing:-.02em}
+@media(min-width:760px){.iph-facts{grid-template-columns:repeat(4,1fr)}}
+.iph-keep{font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
@@ -2270,13 +2267,13 @@ footer.site-foot{
     </div>
 
     <div class="iph-foot">
-      <div class="iph-chips" aria-label="Highlights">
-        <span class="iph-chip">No iPhone app</span>
-        <span class="iph-chip">No cable</span>
-        <span class="iph-chip">Works without internet</span>
-        <span class="iph-chip">Hotspot if there’s no Wi-Fi</span>
-        <span class="iph-chip">Keep Safari open during the transfer.</span>
-      </div>
+      <ul class="iph-facts">
+        <li>No iPhone app</li>
+        <li>No cable</li>
+        <li>Works without internet</li>
+        <li>Hotspot if there’s no Wi-Fi</li>
+      </ul>
+      <p class="iph-keep">Keep Safari open during the transfer.</p>
     </div>
   </div>
 </section>
