@@ -399,20 +399,22 @@ main>#mockups{padding:28px 0 0;width:100%}
   display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto;align-content:start;
   gap:16px;
 }
-.tl-card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tl-card{display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer}
 .cover-art{
   display:block;position:relative;width:100%;aspect-ratio:16/10;height:auto;
   overflow:hidden;isolation:isolate;background:#0e0c18;flex:none;
 }
-.cover-art svg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.cover-art img{
+  position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;
+  transition:transform .32s var(--ease-out);will-change:transform;
+}
+.tl-card:hover .tl-thumb img,
+.tl-card:active .tl-thumb img,
+.sh-item:hover .sh-thumb img,
+.sh-item:active .sh-thumb img{transform:scale(1.05)}
 .tl-thumb{
   border-radius:16px;
   border:1px solid rgba(255,255,255,.08);
-}
-.tl-dur{
-  position:absolute;right:8px;bottom:8px;z-index:2;
-  padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.72);
-  color:#fff;font:700 11px/1.3 Manrope,sans-serif;font-variant-numeric:tabular-nums;
 }
 .tl-meta strong{display:block;font:700 14px/1.2 "DM Sans",sans-serif;color:#fff}
 .tl-meta span{display:block;font-size:12px;color:#8a8894;margin-top:2px}
@@ -781,8 +783,12 @@ main>#wt{
   overflow:hidden;border-radius:30px;background:#07060d;
   touch-action:pan-y;cursor:pointer;container-type:inline-size;
 }
-.scr-art{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.scr-art svg{width:100%;height:100%;display:block;transition:opacity .32s ease}
+.scr-art{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.scr-art img{
+  position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;
+  opacity:0;transition:opacity .42s var(--ease-out);will-change:opacity;
+}
+.scr-art img.is-on{opacity:1}
 .scr-vig{
   position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.14) 42%,rgba(0,0,0,.22) 64%,rgba(0,0,0,.82) 100%);
@@ -970,29 +976,23 @@ main>#wt{
   border-color:var(--p);
   background:color-mix(in srgb,var(--p) 12%,transparent);
 }
-.sh-thumb{border-radius:14px}
-.sh-dur{
-  position:absolute;right:8px;bottom:8px;z-index:2;padding:2px 7px;border-radius:99px;
-  background:rgba(0,0,0,.72);color:#fff;font:700 10.5px/1.1 Manrope,sans-serif;
-  font-variant-numeric:tabular-nums;backdrop-filter:blur(4px);
-}
-.sh-prog{
-  position:absolute;left:0;right:0;bottom:0;height:3.5px;z-index:2;
-  background:rgba(255,255,255,.18);
-}
-.sh-prog i{
-  display:block;height:100%;background:var(--p);border-radius:0 99px 99px 0;
-  transform-origin:left center;transform:scaleX(var(--prog,.4));
-  transition:background-color .28s ease;
-}
+.sh-thumb{border-radius:14px;border:1px solid rgba(255,255,255,.08)}
 .sh-meta{padding:0 2px 2px;min-width:0}
 .sh-meta strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--w)}
 .sh-meta small{display:block;font-weight:400;opacity:.65;margin-top:1px}
+.sh-prog{
+  display:block;width:100%;height:3px;border-radius:99px;margin-top:6px;overflow:hidden;
+  background:rgba(255,255,255,.14);
+}
+.sh-prog i{
+  display:block;height:100%;background:var(--p);border-radius:99px;
+  transform-origin:left center;transform:scaleX(var(--prog,.4));
+  transition:background-color .28s ease;
+}
 
 #shelf.list{grid-template-columns:1fr;gap:6px}
 #shelf.list .sh-item{flex-direction:row;gap:12px;align-items:center;padding:5px 8px;border-radius:16px}
 #shelf.list .sh-thumb{width:96px;border-radius:11px}
-#shelf.list .sh-dur{display:none}
 #shelf.list .sh-meta{flex:1;padding:0}
 #shelf.card{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #shelf.card .sh-thumb{aspect-ratio:16/10;height:auto}
@@ -1354,11 +1354,300 @@ footer.site-foot{
   font:700 12.5px/1 Manrope,sans-serif;letter-spacing:.02em;opacity:.62;color:var(--w);
 }
 
+/* ======================== SHARE WITH IPHONE HIGHLIGHT ======================== */
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.iph-band{
+  width:100%;margin-top:44px;padding:38px 0 40px;position:relative;
+  background:var(--p);color:var(--k);
+  transition:background-color .28s var(--ease-out);
+}
+.iph-band :focus-visible{outline:3px solid var(--k);outline-offset:2px}
+.iph-panel :focus-visible{outline:3px solid var(--w);outline-offset:2px}
+.iph-head{
+  display:flex;flex-direction:column;gap:14px;align-items:flex-start;
+}
+.iph-head-txt h2{color:var(--k)}
+.iph-head-txt p{color:var(--k);font-weight:700;opacity:1;max-width:58ch;margin-top:0}
+.iph-dir{
+  display:inline-flex;align-items:center;gap:4px;padding:5px;border-radius:99px;
+  background:var(--k);max-width:100%;
+}
+.iph-dir-btn{
+  border:0;border-radius:99px;padding:9px 15px;min-height:38px;
+  background:transparent;color:var(--w);font:700 12.5px/1 Manrope,sans-serif;
+  transition:background-color .22s ease,color .22s ease,transform .2s var(--spring);
+  white-space:nowrap;
+}
+.iph-dir-btn[aria-pressed="true"]{
+  background:var(--p);color:var(--k);
+}
+
+/* One large true-black panel with 36px corners (no borders, glows or gradients) */
+.iph-panel{
+  margin-top:20px;border-radius:36px;padding:18px;
+  background:var(--k);color:var(--w);
+}
+@media(min-width:760px){
+  .iph-panel{padding:24px 26px 28px}
+}
+.iph-panel-top{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  margin-bottom:14px;
+}
+.iph-ctls{display:inline-flex;align-items:center;gap:8px}
+.iph-ctl{
+  width:38px;height:38px;padding:0;border:0;border-radius:50%;
+  background:var(--s);color:var(--w);display:grid;place-items:center;
+  transition:background-color .22s ease,color .22s ease,transform .2s var(--spring);
+}
+.iph-ctl:hover{background:#242031}
+.iph-ctl[aria-pressed="true"]{background:var(--p);color:var(--k)}
+.iph-ctl svg{width:15px;height:15px;display:block}
+
+.iph-phones{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:center;justify-items:center;
+}
+@media(min-width:760px){
+  .iph-phones{
+    grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);
+    gap:14px;max-width:720px;margin-inline:auto;
+  }
+}
+
+/* Simplified flat var(--s) phones with 36px corners */
+.iph-unit{width:min(100%,304px);display:flex;flex-direction:column;align-items:center}
+.iph-phone{
+  width:100%;height:396px;border-radius:36px;overflow:hidden;
+  background:var(--s);position:relative;display:flex;flex-direction:column;
+}
+.iph-scr{
+  position:relative;width:100%;height:100%;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.iph-body{
+  flex:1;min-height:0;position:relative;
+  display:flex;flex-direction:column;
+}
+
+/* Inside-screen UI */
+.iph-app-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.iph-app-name{font:800 14px/1 "DM Sans",sans-serif;letter-spacing:-.02em;color:var(--w)}
+.iph-net-tag{
+  font:700 10.5px/1 Manrope,sans-serif;padding:5px 9px;border-radius:99px;
+  background:var(--k);color:var(--p);white-space:nowrap;
+}
+.iph-mode-title{
+  font:800 17px/1.15 "DM Sans",sans-serif;letter-spacing:-.02em;color:var(--w);
+}
+.iph-mode-sub{font:400 11.5px/1.35 Manrope,sans-serif;color:rgba(237,234,245,.72);margin-top:3px}
+
+.iph-pane{
+  position:absolute;inset:0;padding:20px 18px 18px;
+  display:flex;flex-direction:column;gap:12px;
+  opacity:0;transform:translateY(8px) scale(.985);pointer-events:none;
+  transition:opacity .38s var(--ease-out),transform .38s var(--spring-soft);
+}
+.iph-pane.is-on{opacity:1;transform:none;pointer-events:auto}
+
+/* Decorative HTML/CSS QR code */
+.iph-qr-card{
+  margin:auto 0;padding:16px;border-radius:24px;
+  background:var(--k);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.iph-qr-box{
+  position:relative;width:136px;height:136px;padding:10px;
+  border-radius:16px;background:#fff;
+}
+.iph-qr-grid{
+  width:100%;height:100%;display:grid;
+  grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);gap:1px;
+}
+.iph-qr-grid i{display:block;border-radius:1px;background:transparent}
+.iph-qr-grid i.on{background:#0b0a12}
+.iph-qr-grid i.acc{background:var(--p)}
+.iph-qr-cap{
+  font:700 11px/1.2 Manrope,sans-serif;color:rgba(237,234,245,.78);text-align:center;
+}
+.iph-wait-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:99px;
+  background:var(--k);font:700 11px/1 Manrope,sans-serif;color:var(--w);
+  align-self:flex-start;
+}
+.iph-wait-pill b{
+  width:7px;height:7px;border-radius:50%;background:var(--p);display:block;
+}
+
+/* iPhone Camera + Safari Views */
+.iph-cam-view{
+  flex:1;min-height:0;border-radius:24px;position:relative;overflow:hidden;
+  background:var(--k);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;
+}
+.iph-reticle{
+  position:relative;width:130px;height:130px;display:grid;place-items:center;
+}
+.iph-reticle span{
+  position:absolute;width:22px;height:22px;border-color:var(--p);border-style:solid;border-width:0;
+}
+.iph-reticle .c1{top:0;left:0;border-top-width:3px;border-left-width:3px;border-radius:6px 0 0 0}
+.iph-reticle .c2{top:0;right:0;border-top-width:3px;border-right-width:3px;border-radius:0 6px 0 0}
+.iph-reticle .c3{bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;border-radius:0 0 0 6px}
+.iph-reticle .c4{bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;border-radius:0 0 6px 0}
+.iph-mini-qr{
+  width:88px;height:88px;padding:6px;border-radius:10px;background:#fff;
+  transform:scale(.94);transition:transform .45s var(--spring-soft);
+}
+.iph-pane.is-on .iph-mini-qr{transform:scale(1)}
+.iph-scan-line{
+  position:absolute;left:10px;right:10px;height:3px;border-radius:99px;
+  background:var(--p);
+  animation:iph-scan 1.6s ease-in-out infinite;
+}
+@keyframes iph-scan{0%,100%{top:16px;opacity:.5}50%{top:110px;opacity:1}}
+.iph-saf-toast{
+  margin-top:16px;padding:8px 14px;border-radius:99px;
+  background:var(--p);color:var(--k);
+  font:700 11.5px/1 Manrope,sans-serif;display:inline-flex;align-items:center;gap:6px;
+  transform:translateY(8px);opacity:0;
+  transition:transform .45s var(--spring-soft) .35s,opacity .3s ease .35s;
+}
+.iph-pane.is-on .iph-saf-toast{transform:none;opacity:1}
+
+.iph-standby{
+  margin:auto 0;padding:22px 16px;border-radius:24px;text-align:center;
+  background:var(--k);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.iph-cam-badge{
+  width:44px;height:44px;border-radius:14px;
+  background:var(--s);color:var(--p);
+  display:grid;place-items:center;
+}
+.iph-cam-badge svg{width:20px;height:20px}
+.iph-standby strong{font:700 13.5px/1.2 "DM Sans",sans-serif;color:var(--w)}
+.iph-standby span{font:400 11.5px/1.4 Manrope,sans-serif;color:rgba(237,234,245,.72)}
+
+/* Safari bar (plain domain pill, no padlock) */
+.iph-saf-bar{
+  margin-top:auto;padding:9px 14px;border-radius:99px;
+  background:var(--k);
+  display:flex;align-items:center;justify-content:center;
+  font:700 11.5px/1 Manrope,sans-serif;color:var(--w);
+}
+
+/* Chunky borderless file rows with thick var(--p) progress fills */
+.iph-xfer-list{display:flex;flex-direction:column;gap:9px;margin-top:2px}
+.iph-file{
+  position:relative;overflow:hidden;
+  padding:12px 13px 16px;border-radius:18px;border:0;
+  background:var(--k);
+  display:flex;align-items:center;gap:10px;
+}
+.iph-ficon{
+  width:32px;height:32px;border-radius:10px;flex:none;
+  background:var(--s);color:var(--p);
+  display:grid;place-items:center;
+}
+.iph-ficon svg{width:15px;height:15px}
+.iph-fmeta{min-width:0;flex:1}
+.iph-fmeta strong{
+  display:block;font:700 12.5px/1.2 Manrope,sans-serif;color:var(--w);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.iph-fmeta small{display:block;font:600 10.5px/1.2 Manrope,sans-serif;color:rgba(237,234,245,.66);margin-top:2px;font-variant-numeric:tabular-nums}
+.iph-ftick{
+  width:22px;height:22px;border-radius:50%;flex:none;
+  display:grid;place-items:center;color:var(--k);
+  background:var(--p);
+  opacity:0;transform:scale(.6);
+  transition:opacity .24s ease,transform .32s var(--spring);
+}
+.iph-ftick svg{width:13px;height:13px}
+.iph-file.is-done .iph-ftick{opacity:1;transform:scale(1)}
+.iph-fbar{
+  position:absolute;left:0;right:0;bottom:0;height:6px;
+  background:rgba(255,255,255,.12);overflow:hidden;
+}
+.iph-fbar i{
+  display:block;width:100%;height:100%;background:var(--p);
+  transform-origin:left center;transform:scaleX(0);
+  transition:transform .85s var(--ease-out);
+}
+.iph-file.is-go .iph-fbar i{transform:scaleX(1)}
+
+/* Transfer Bridge (flat, no borders or glows) */
+.iph-bridge{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:4px 0;color:var(--w);
+}
+.iph-br-track{
+  position:relative;width:38px;height:38px;border-radius:99px;
+  background:var(--s);color:var(--w);
+  display:grid;place-items:center;overflow:hidden;
+  transition:background-color .24s ease,color .24s ease;
+}
+.iph-br-arrow{transition:transform .38s var(--spring);display:grid;place-items:center}
+.iph-br-arrow svg{width:18px;height:18px}
+#iphone-share[data-dir="to-android"] .iph-br-arrow{transform:rotate(180deg)}
+@media(max-width:759px){
+  .iph-br-arrow{transform:rotate(-90deg)}
+  #iphone-share[data-dir="to-iphone"] .iph-br-arrow{transform:rotate(90deg)}
+  #iphone-share[data-dir="to-android"] .iph-br-arrow{transform:rotate(-90deg)}
+}
+.iph-br-lbl{
+  font:700 10.5px/1 Manrope,sans-serif;color:rgba(237,234,245,.68);white-space:nowrap;
+}
+.iph-br-track.is-active{
+  background:var(--p);color:var(--k);
+}
+
+/* Three borderless black step cards; active turns var(--w) with black text */
+.iph-steps{
+  margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+}
+@media(min-width:760px){
+  .iph-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+}
+.iph-step{
+  border:0;border-radius:24px;padding:16px 18px;
+  background:var(--k);color:var(--w);text-align:left;
+  display:flex;align-items:flex-start;gap:12px;min-width:0;
+  transition:background-color .24s ease,color .24s ease,transform .24s var(--spring-soft);
+}
+.iph-step.is-active{
+  background:var(--w);color:var(--k);
+}
+.iph-num{
+  width:28px;height:28px;border-radius:99px;flex:none;
+  display:grid;place-items:center;font:800 13px/1 "DM Sans",sans-serif;
+  background:var(--s);color:var(--w);
+  transition:background-color .24s ease,color .24s ease;
+}
+.iph-step.is-active .iph-num{background:var(--k);color:var(--w)}
+.iph-step strong{display:block;font:700 15px/1.2 "DM Sans",sans-serif;color:inherit}
+.iph-step small{display:block;margin-top:4px;font:400 13px/1.4 Manrope,sans-serif;color:inherit;opacity:.8}
+
+/* Black pills matching hero button style */
+.iph-foot{
+  margin-top:18px;
+}
+.iph-chips{display:flex;flex-wrap:wrap;gap:8px}
+.iph-chip{
+  display:inline-flex;align-items:center;padding:11px 17px;border-radius:99px;
+  background:var(--k);color:var(--w);border:0;
+  font:700 13px/1.2 Manrope,sans-serif;
+}
+
 @media (prefers-reduced-motion:reduce){
   .fly{animation-name:gone}
   @keyframes gone{90%{opacity:1}100%{opacity:0}}
-  .tile,.tab-ind,#pl,.scr-buf,.scr-thumb,.scr-top,.scr-cat,.scr-pip-btn,.scr-times,.scr-ctrls,.scr-bot,.scr-swipe-hud,.scr-2x-pill,.bar-fill,.well-stat i,.tp-prog,.th-sw i,.m-seg-hi,.tablet,.scr-bg,#cc,.smith-ch,.js-anim .reveal,.nav-prog,.sky-dots button,.logo-tint-ov,.sh-fbtn,.sh-slot-sent,.sh-glide,.got-bar,.got-bar i,.got-tick{transition:none!important}
-  .tile b,#over,#gain.go,.sh-beacon i,#hrs.pop,.ts-ring,.hero-logo-box .l-slab,.hero-logo-slabs,.hero-logo-full,.scr-ripple.is-go,.scr-ripple.is-go::before,
+  .tile,.tab-ind,#pl,.scr-buf,.scr-thumb,.scr-top,.scr-cat,.scr-pip-btn,.scr-times,.scr-ctrls,.scr-bot,.scr-swipe-hud,.scr-2x-pill,.bar-fill,.well-stat i,.tp-prog,.th-sw i,.m-seg-hi,.tablet,.scr-bg,#cc,.smith-ch,.js-anim .reveal,.nav-prog,.sky-dots button,.logo-tint-ov,.sh-fbtn,.sh-slot-sent,.sh-glide,.got-bar,.got-bar i,.got-tick,.cover-art img,.scr-art img,.iph-pane,.iph-mini-qr,.iph-saf-toast,.iph-ftick,.iph-fbar i,.iph-br-arrow,.iph-br-track,.iph-step,.iph-num,.iph-dir-btn,.iph-ctl,.iph-band{transition:none!important}
+  .tl-card:hover .tl-thumb img,.tl-card:active .tl-thumb img,.sh-item:hover .sh-thumb img,.sh-item:active .sh-thumb img{transform:none!important}
+  .tile b,#over,#gain.go,.sh-beacon i,#hrs.pop,.ts-ring,.hero-logo-box .l-slab,.hero-logo-slabs,.hero-logo-full,.scr-ripple.is-go,.scr-ripple.is-go::before,.iph-scan-line,
   .scene .d-slow,.scene .d-med,.scene .d-fast,.scene .d-twinkle,.scene .d-float,.scene .d-aurora{
     animation:none!important;
   }
@@ -1515,28 +1804,28 @@ footer.site-foot{
                 </div>
                 <div class="tl-grid">
                   <div class="tl-card">
-                    <div class="tl-thumb cover-art" data-art="0"><span class="tl-dur">12:04</span></div>
-                    <div class="tl-meta"><strong>Goa trip</strong><span>Videos</span></div>
+                    <div class="tl-thumb cover-art"><img src="/assets/art/goa-trip.jpg" alt="Goa trip" loading="lazy" decoding="async"></div>
+                    <div class="tl-meta"><strong>Goa trip</strong><span>Videos · 12:04</span></div>
                   </div>
                   <div class="tl-card">
-                    <div class="tl-thumb cover-art" data-art="1"><span class="tl-dur">3:48</span></div>
-                    <div class="tl-meta"><strong>Night drive</strong><span>Music</span></div>
+                    <div class="tl-thumb cover-art"><img src="/assets/art/night-drive.jpg" alt="Night drive" loading="lazy" decoding="async"></div>
+                    <div class="tl-meta"><strong>Night drive</strong><span>Music · 3:48</span></div>
                   </div>
                   <div class="tl-card">
-                    <div class="tl-thumb cover-art" data-art="2"><span class="tl-dur">48:10</span></div>
-                    <div class="tl-meta"><strong>Lecture 7</strong><span>Folders</span></div>
+                    <div class="tl-thumb cover-art"><img src="/assets/art/lecture-7.jpg" alt="Lecture 7" loading="lazy" decoding="async"></div>
+                    <div class="tl-meta"><strong>Lecture 7</strong><span>Folders · 48:10</span></div>
                   </div>
                   <div class="tl-card">
-                    <div class="tl-thumb cover-art" data-art="3"><span class="tl-dur">24 songs</span></div>
-                    <div class="tl-meta"><strong>Road songs</strong><span>Playlists</span></div>
+                    <div class="tl-thumb cover-art"><img src="/assets/art/road-songs.jpg" alt="Road songs" loading="lazy" decoding="async"></div>
+                    <div class="tl-meta"><strong>Road songs</strong><span>Playlists · 24 songs</span></div>
                   </div>
                   <div class="tl-card">
-                    <div class="tl-thumb cover-art" data-art="4"><span class="tl-dur">8:31</span></div>
-                    <div class="tl-meta"><strong>Match day</strong><span>Videos</span></div>
+                    <div class="tl-thumb cover-art"><img src="/assets/art/match-day.jpg" alt="Match day" loading="lazy" decoding="async"></div>
+                    <div class="tl-meta"><strong>Match day</strong><span>Videos · 8:31</span></div>
                   </div>
                   <div class="tl-card">
-                    <div class="tl-thumb cover-art" data-art="5"><span class="tl-dur">5:02</span></div>
-                    <div class="tl-meta"><strong>Rain loops</strong><span>Music</span></div>
+                    <div class="tl-thumb cover-art"><img src="/assets/art/rain-loops.jpg" alt="Rain loops" loading="lazy" decoding="async"></div>
+                    <div class="tl-meta"><strong>Rain loops</strong><span>Music · 5:02</span></div>
                   </div>
                 </div>
               </div>
@@ -1792,6 +2081,190 @@ footer.site-foot{
   <div class="container m-seg-wrap">
     <div class="m-seg" id="m-seg" role="tablist" aria-label="Tablet mockups">
       <i class="m-seg-hi" id="m-seg-hi" aria-hidden="true"></i>
+    </div>
+  </div>
+</section>
+
+<section class="iph-band" id="iphone-share" data-dir="to-android" data-step="0" aria-label="Share with iPhone">
+  <div class="container">
+    <div class="iph-head">
+      <div class="iph-head-txt">
+        <h2>Share with iPhone. No app needed.</h2>
+        <p>Scan, open in Safari, send. Both ways, over the same Wi-Fi or Lumen’s hotspot.</p>
+      </div>
+      <div class="iph-dir" role="group" aria-label="Transfer direction">
+        <button type="button" class="iph-dir-btn" id="iph-dir-a" data-dir="to-android" aria-pressed="true">iPhone → Android</button>
+        <button type="button" class="iph-dir-btn" id="iph-dir-b" data-dir="to-iphone" aria-pressed="false">Android → iPhone</button>
+      </div>
+    </div>
+
+    <div class="iph-panel">
+      <div class="iph-panel-top">
+        <div class="iph-ctls">
+          <button type="button" class="iph-ctl" id="iph-pause" aria-pressed="false" aria-label="Pause animation">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <span class="sr-only">Pause</span>
+          </button>
+          <button type="button" class="iph-ctl" id="iph-replay" aria-label="Replay animation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span class="sr-only">Replay</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="iph-phones">
+        <!-- Left phone: Lumen -->
+        <div class="iph-unit">
+          <div class="iph-phone" aria-hidden="true">
+            <div class="iph-scr">
+              <div class="iph-body">
+                <!-- Left Step 1 & 2: QR screen -->
+                <div class="iph-pane is-on" id="iph-and-qr">
+                  <div class="iph-app-bar">
+                    <span class="iph-app-name">Lumen</span>
+                    <span class="iph-net-tag">Wi-Fi · Hotspot</span>
+                  </div>
+                  <div>
+                    <div class="iph-mode-title" id="iph-and-title">Receive from iPhone</div>
+                    <div class="iph-mode-sub" id="iph-and-sub">Scan this code with the iPhone camera</div>
+                  </div>
+                  <div class="iph-qr-card">
+                    <div class="iph-qr-box">
+                      <div class="iph-qr-grid" id="iph-qr-main"></div>
+                    </div>
+                    <span class="iph-qr-cap" id="iph-qr-cap">Open in Safari to send</span>
+                  </div>
+                  <div class="iph-wait-pill"><b></b><span id="iph-and-wait">Waiting for iPhone…</span></div>
+                </div>
+
+                <!-- Left Step 3: File progress + ticks -->
+                <div class="iph-pane" id="iph-and-xfer">
+                  <div class="iph-app-bar">
+                    <span class="iph-app-name">Lumen</span>
+                    <span class="iph-net-tag" id="iph-and-net">Connected</span>
+                  </div>
+                  <div>
+                    <div class="iph-mode-title" id="iph-and-xtitle">Receiving from Safari</div>
+                    <div class="iph-mode-sub">Direct over local Wi-Fi</div>
+                  </div>
+                  <div class="iph-xfer-list" id="iph-and-files"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bridge -->
+        <div class="iph-bridge" aria-hidden="true">
+          <div class="iph-br-track" id="iph-br-track">
+            <span class="iph-br-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
+          <span class="iph-br-lbl" id="iph-br-lbl">Local Wi-Fi</span>
+        </div>
+
+        <!-- Right phone: Safari -->
+        <div class="iph-unit">
+          <div class="iph-phone" aria-hidden="true">
+            <div class="iph-scr">
+              <div class="iph-body">
+                <!-- Right Step 1: Standby -->
+                <div class="iph-pane is-on" id="iph-ios-idle">
+                  <div class="iph-app-bar">
+                    <span class="iph-app-name">Safari</span>
+                    <span class="iph-net-tag">No app needed</span>
+                  </div>
+                  <div class="iph-standby">
+                    <span class="iph-cam-badge">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                    </span>
+                    <strong>Ready to scan</strong>
+                    <span id="iph-idle-sub">Point at Lumen’s QR code to open the local page in Safari.</span>
+                  </div>
+                  <div class="iph-saf-bar">
+                    <span>lumen.local</span>
+                  </div>
+                </div>
+
+                <!-- Right Step 2: Camera scans QR -> Safari banner -->
+                <div class="iph-pane" id="iph-ios-scan">
+                  <div class="iph-app-bar">
+                    <span class="iph-app-name">Safari</span>
+                    <span class="iph-net-tag">QR detected</span>
+                  </div>
+                  <div class="iph-cam-view">
+                    <div class="iph-reticle">
+                      <span class="c1"></span><span class="c2"></span><span class="c3"></span><span class="c4"></span>
+                      <div class="iph-mini-qr">
+                        <div class="iph-qr-grid" id="iph-qr-mini"></div>
+                      </div>
+                      <div class="iph-scan-line"></div>
+                    </div>
+                    <div class="iph-saf-toast">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="13" height="13"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-5 2 2-5z"/></svg>
+                      <span>Open in Safari</span>
+                    </div>
+                  </div>
+                  <div class="iph-saf-bar">
+                    <span>lumen.local</span>
+                  </div>
+                </div>
+
+                <!-- Right Step 3: Safari file list + progress -->
+                <div class="iph-pane" id="iph-ios-xfer">
+                  <div class="iph-app-bar">
+                    <span class="iph-app-name">Safari</span>
+                    <span class="iph-net-tag">Connected</span>
+                  </div>
+                  <div>
+                    <div class="iph-mode-title" id="iph-ios-xtitle">Sending to Android</div>
+                    <div class="iph-mode-sub" id="iph-ios-xsub">Keep Safari open until complete</div>
+                  </div>
+                  <div class="iph-xfer-list" id="iph-ios-files"></div>
+                  <div class="iph-saf-bar">
+                    <span>lumen.local</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="iph-steps" role="tablist" aria-label="Transfer steps">
+      <button type="button" class="iph-step is-active" role="tab" aria-selected="true" data-step="0">
+        <span class="iph-num">1</span>
+        <span>
+          <strong id="iph-s1-t">Lumen shows the QR code</strong>
+          <small id="iph-s1-d">Tap “Receive from iPhone” or “Send to iPhone” right in Lumen.</small>
+        </span>
+      </button>
+      <button type="button" class="iph-step" role="tab" aria-selected="false" data-step="1">
+        <span class="iph-num">2</span>
+        <span>
+          <strong>Scan and open in Safari</strong>
+          <small>The iPhone camera scans it and opens a lightweight local Safari page.</small>
+        </span>
+      </button>
+      <button type="button" class="iph-step" role="tab" aria-selected="false" data-step="2">
+        <span class="iph-num">3</span>
+        <span>
+          <strong id="iph-s3-t">Files move across</strong>
+          <small id="iph-s3-d">Watch each file fill smoothly with progress bars and checkmarks.</small>
+        </span>
+      </button>
+    </div>
+
+    <div class="iph-foot">
+      <div class="iph-chips" aria-label="Highlights">
+        <span class="iph-chip">No iPhone app</span>
+        <span class="iph-chip">No cable</span>
+        <span class="iph-chip">Works without internet</span>
+        <span class="iph-chip">Hotspot if there’s no Wi-Fi</span>
+        <span class="iph-chip">Keep Safari open during the transfer.</span>
+      </div>
     </div>
   </div>
 </section>
@@ -2544,169 +3017,13 @@ function swipe(el,fn,tap){let x,y;el.onpointerdown=e=>{x=e.clientX;y=e.clientY};
 
 /* ======================== LAYERED SHELF ARTWORK + PLAYER + MINI PLAYER ======================== */
 const SHELF_ITEMS=[
-  {title:'Goa trip',cat:'Videos',badge:'12:04',dur:724,prog:.62,sub:'Golden hour along the coast.',art:0},
-  {title:'Night drive',cat:'Music',badge:'3:48',dur:228,prog:.84,sub:'Synthesizers echoing down empty highways.',art:1},
-  {title:'Lecture 7',cat:'Folders',badge:'48:10',dur:2890,prog:.35,sub:'Every wave carries energy across the medium.',art:2},
-  {title:'Road songs',cat:'Playlists',badge:'24 songs',dur:860,prog:.18,sub:'Track 4 of 24 · Mountain pass mix.',art:3},
-  {title:'Match day',cat:'Videos',badge:'8:31',dur:511,prog:.91,sub:'Ninety minutes under the floodlights.',art:4},
-  {title:'Rain loops',cat:'Music',badge:'5:02',dur:302,prog:.48,sub:'Steady monsoon rain on tin roofs.',art:5}
+  {title:'Goa trip',cat:'Videos',badge:'12:04',dur:724,prog:.62,sub:'Golden hour along the coast.',art:0,img:'/assets/art/goa-trip.jpg'},
+  {title:'Night drive',cat:'Music',badge:'3:48',dur:228,prog:.84,sub:'Synthesizers echoing down empty highways.',art:1,img:'/assets/art/night-drive.jpg'},
+  {title:'Lecture 7',cat:'Folders',badge:'48:10',dur:2890,prog:.35,sub:'Every wave carries energy across the medium.',art:2,img:'/assets/art/lecture-7.jpg'},
+  {title:'Road songs',cat:'Playlists',badge:'24 songs',dur:860,prog:.18,sub:'Track 4 of 24 · Mountain pass mix.',art:3,img:'/assets/art/road-songs.jpg'},
+  {title:'Match day',cat:'Videos',badge:'8:31',dur:511,prog:.91,sub:'Ninety minutes under the floodlights.',art:4,img:'/assets/art/match-day.jpg'},
+  {title:'Rain loops',cat:'Music',badge:'5:02',dur:302,prog:.48,sub:'Steady monsoon rain on tin roofs.',art:5,img:'/assets/art/rain-loops.jpg'}
 ];
-function shelfArtSvg(artIdx,uid){
-  const u=`${uid}${artIdx}`;
-  const grain=`<filter id="${u}gr" x="0%" y="0%" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>`;
-  const arts=[
-    // 0: Goa beach sunset with palms
-    `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>
-      ${grain}
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#281a4b"/><stop offset=".42" stop-color="#9e436a"/><stop offset=".75" stop-color="#eb8f62"/><stop offset="1" stop-color="#fde09a"/></linearGradient>
-      <radialGradient id="${u}gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff4c4" stop-opacity=".82"/><stop offset=".45" stop-color="#f7a86b" stop-opacity=".35"/><stop offset="1" stop-color="#f7a86b" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e3b62"/><stop offset="1" stop-color="#241536"/></linearGradient>
-      <linearGradient id="${u}hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8b288" stop-opacity="0"/><stop offset=".5" stop-color="#fde2b8" stop-opacity=".34"/><stop offset="1" stop-color="#6e3b62" stop-opacity="0"/></linearGradient>
-    </defs>
-      <rect width="320" height="200" fill="url(#${u}s)"/>
-      <circle cx="160" cy="108" r="56" fill="url(#${u}gl)"/>
-      <circle cx="160" cy="108" r="18" fill="#fff0b8" opacity=".95"/>
-      <path d="M0 116 Q56 105 110 116 L212 116 Q266 106 320 114 V128 H0Z" fill="#512c56" opacity=".68"/>
-      <rect y="118" width="320" height="44" fill="url(#${u}sea)"/>
-      <rect y="102" width="320" height="28" fill="url(#${u}hz)"/>
-      <g fill="#ffe3a2" opacity=".68"><rect x="143" y="121" width="34" height="2" rx="1"/><rect x="147" y="126" width="26" height="1.8" rx="1" opacity=".75"/><rect x="150" y="131" width="20" height="1.6" rx="1" opacity=".55"/><rect x="153" y="136" width="14" height="1.4" rx="1" opacity=".4"/></g>
-      <path d="M0 156 Q90 144 168 156 T320 148 V200 H0Z" fill="#2c1738"/>
-      <path d="M0 170 Q110 158 210 172 T320 162 V200 H0Z" fill="#160a22"/>
-      <path d="M104 178 C110 144 117 118 124 88 L128 89 C122 120 116 146 111 180Z" fill="#12071b"/>
-      <path d="M126 88 C112 78 96 80 86 88 C98 85 112 86 122 91 C108 92 94 98 86 108 C98 102 112 96 124 93 C119 104 116 116 116 126 C121 114 126 102 128 92 C140 88 154 90 164 98 C154 85 140 82 128 86 C136 74 148 68 158 70 C145 64 132 72 126 85 C120 72 108 66 96 68 C108 71 118 78 126 88Z" fill="#12071b"/>
-      <path d="M214 182 C209 148 202 120 194 92 L190 93 C197 122 203 150 207 182Z" fill="#12071b"/>
-      <path d="M192 92 C178 86 164 88 156 96 C168 92 180 92 190 96 C178 100 168 108 164 118 C172 110 182 102 192 98 C198 108 202 120 202 130 C205 118 202 106 196 96 C208 96 222 102 232 112 C222 98 208 92 196 92 C208 82 222 80 232 86 C220 76 206 78 194 88 C198 76 190 66 178 64 C188 70 192 80 192 92Z" fill="#12071b"/>
-      <rect width="320" height="200" filter="url(#${u}gr)" opacity=".06"/>
-    </svg>`,
-    // 1: Night highway with light trails
-    `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>
-      ${grain}
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050816"/><stop offset=".55" stop-color="#0e2246"/><stop offset="1" stop-color="#1d4966"/></linearGradient>
-      <radialGradient id="${u}gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#64f5d2" stop-opacity=".38"/><stop offset=".55" stop-color="#2c6fa8" stop-opacity=".18"/><stop offset="1" stop-color="#1d4966" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1224"/><stop offset="1" stop-color="#050711"/></linearGradient>
-      <linearGradient id="${u}hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#255475" stop-opacity="0"/><stop offset=".5" stop-color="#58b9c9" stop-opacity=".28"/><stop offset="1" stop-color="#0b1224" stop-opacity="0"/></linearGradient>
-    </defs>
-      <rect width="320" height="200" fill="url(#${u}s)"/>
-      <circle cx="160" cy="106" r="64" fill="url(#${u}gl)"/>
-      <g fill="#dbeafe" opacity=".55"><circle cx="88" cy="40" r=".9"/><circle cx="132" cy="28" r="1"/><circle cx="196" cy="34" r=".9"/><circle cx="242" cy="46" r=".8"/><circle cx="164" cy="52" r=".8"/></g>
-      <path d="M120 108 V86 H130 V108 M136 108 V78 H148 V108 M152 108 V88 H162 V108 M168 108 V74 H180 V108 M186 108 V84 H198 V108" fill="#0b1733" opacity=".82"/>
-      <path d="M0 108 Q70 94 140 108 T320 102 V124 H0Z" fill="#081022"/>
-      <rect y="94" width="320" height="28" fill="url(#${u}hz)"/>
-      <path d="M0 118 H320 V200 H0Z" fill="#060914"/>
-      <polygon points="74,200 148,110 172,110 246,200" fill="url(#${u}rd)"/>
-      <path d="M74 200 L148 110 M246 200 L172 110" stroke="#334a73" stroke-width="1.2" opacity=".7"/>
-      <path d="M160 112 L160 198" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6 7" opacity=".42"/>
-      <path d="M98 200 Q138 148 153 111" stroke="#fde68a" stroke-width="6" fill="none" opacity=".25" stroke-linecap="round"/>
-      <path d="M114 200 Q145 148 156 111" stroke="#fef3c7" stroke-width="2" fill="none" opacity=".92" stroke-linecap="round"/>
-      <path d="M128 200 Q150 150 158 111" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".85" stroke-linecap="round"/>
-      <path d="M222 200 Q184 148 167 111" stroke="#fb7185" stroke-width="6" fill="none" opacity=".32" stroke-linecap="round"/>
-      <path d="M206 200 Q177 148 164 111" stroke="#ff5c7c" stroke-width="2.2" fill="none" opacity=".95" stroke-linecap="round"/>
-      <path d="M192 200 Q172 150 162 111" stroke="#fda4af" stroke-width="1.3" fill="none" opacity=".88" stroke-linecap="round"/>
-      <rect width="320" height="200" filter="url(#${u}gr)" opacity=".06"/>
-    </svg>`,
-    // 2: Lecture hall with a lit board
-    `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>
-      ${grain}
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090b14"/><stop offset=".55" stop-color="#171e33"/><stop offset="1" stop-color="#090b12"/></linearGradient>
-      <radialGradient id="${u}gl" cx="50%" cy="46%" r="52%"><stop offset="0" stop-color="#bfdbfe" stop-opacity=".38"/><stop offset=".5" stop-color="#60a5fa" stop-opacity=".14"/><stop offset="1" stop-color="#171e33" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#223659"/><stop offset="1" stop-color="#14213a"/></linearGradient>
-      <linearGradient id="${u}bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbeafe" stop-opacity=".24"/><stop offset="1" stop-color="#dbeafe" stop-opacity="0"/></linearGradient>
-    </defs>
-      <rect width="320" height="200" fill="url(#${u}s)"/>
-      <circle cx="160" cy="88" r="90" fill="url(#${u}gl)"/>
-      <polygon points="150,8 170,8 234,48 86,48" fill="url(#${u}bm)"/>
-      <rect x="86" y="48" width="148" height="80" rx="4" fill="url(#${u}scr)" stroke="#6b85b3" stroke-width="1.4" opacity=".96"/>
-      <line x1="100" y1="88" x2="220" y2="88" stroke="#93c5fd" stroke-width="1" opacity=".32"/>
-      <line x1="112" y1="62" x2="112" y2="114" stroke="#93c5fd" stroke-width="1" opacity=".32"/>
-      <path d="M112 88 Q134 62 156 88 T200 88 T216 74" stroke="#93c5fd" stroke-width="2" fill="none" opacity=".92" stroke-linecap="round"/>
-      <path d="M112 88 Q134 108 156 88 T200 88" stroke="#fde68a" stroke-width="1.4" fill="none" opacity=".68" stroke-linecap="round"/>
-      <rect x="84" y="128" width="152" height="4" rx="2" fill="#2c3e61"/>
-      <path d="M0 144 H320 V200 H0Z" fill="#0d111d"/>
-      <path d="M24 158 H296 V164 H24Z" fill="#1b2338"/>
-      <path d="M10 176 H310 V184 H10Z" fill="#131929"/>
-      <g fill="#07090f"><circle cx="96" cy="153" r="6"/><path d="M84 166 C84 159 108 159 108 166Z"/><circle cx="136" cy="153" r="6"/><path d="M124 166 C124 159 148 159 148 166Z"/><circle cx="182" cy="153" r="6"/><path d="M170 166 C170 159 194 159 194 166Z"/><circle cx="222" cy="153" r="6"/><path d="M210 166 C210 159 234 159 234 166Z"/><circle cx="114" cy="171" r="7"/><path d="M100 186 C100 178 128 178 128 186Z"/><circle cx="160" cy="171" r="7"/><path d="M146 186 C146 178 174 178 174 186Z"/><circle cx="206" cy="171" r="7"/><path d="M192 186 C192 178 220 178 220 186Z"/></g>
-      <rect width="320" height="200" filter="url(#${u}gr)" opacity=".055"/>
-    </svg>`,
-    // 3: Mountain road
-    `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>
-      ${grain}
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132248"/><stop offset=".55" stop-color="#2e5990"/><stop offset="1" stop-color="#9dc7e8"/></linearGradient>
-      <radialGradient id="${u}gl" cx="50%" cy="44%" r="48%"><stop offset="0" stop-color="#fef3c7" stop-opacity=".62"/><stop offset=".5" stop-color="#93c5fd" stop-opacity=".24"/><stop offset="1" stop-color="#2e5990" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd5e1" stop-opacity="0"/><stop offset=".5" stop-color="#dbeafe" stop-opacity=".38"/><stop offset="1" stop-color="#182c54" stop-opacity="0"/></linearGradient>
-    </defs>
-      <rect width="320" height="200" fill="url(#${u}s)"/>
-      <circle cx="160" cy="76" r="56" fill="url(#${u}gl)"/>
-      <path d="M0 118 L54 68 L98 98 L142 62 L162 86 L196 54 L248 96 L286 70 L320 108 V200 H0Z" fill="#27477a"/>
-      <rect y="74" width="320" height="44" fill="url(#${u}hz)"/>
-      <path d="M0 132 L68 92 L124 114 L158 106 L198 112 L258 84 L320 124 V200 H0Z" fill="#172c56"/>
-      <path d="M0 156 Q80 132 158 116 Q240 134 320 148 V200 H0Z" fill="#0d1834"/>
-      <path d="M158 114 C178 128 122 146 168 168 C192 180 154 190 146 200 H176 C184 188 214 178 186 162 C146 140 192 126 164 114Z" fill="#1f293d"/>
-      <path d="M161 116 C184 128 134 144 176 165 C200 178 168 189 161 200" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 4" fill="none" opacity=".82"/>
-      <rect width="320" height="200" filter="url(#${u}gr)" opacity=".06"/>
-    </svg>`,
-    // 4: Floodlit stadium
-    `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>
-      ${grain}
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060d1c"/><stop offset=".55" stop-color="#102738"/><stop offset="1" stop-color="#14373c"/></linearGradient>
-      <radialGradient id="${u}fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ecfccb" stop-opacity=".8"/><stop offset=".45" stop-color="#86efac" stop-opacity=".22"/><stop offset="1" stop-color="#102738" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${u}bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecfccb" stop-opacity=".22"/><stop offset="1" stop-color="#ecfccb" stop-opacity="0"/></linearGradient>
-    </defs>
-      <rect width="320" height="200" fill="url(#${u}s)"/>
-      <circle cx="80" cy="48" r="46" fill="url(#${u}fl)"/>
-      <circle cx="240" cy="48" r="46" fill="url(#${u}fl)"/>
-      <polygon points="68,52 92,52 178,158 100,158" fill="url(#${u}bm)"/>
-      <polygon points="228,52 252,52 220,158 142,158" fill="url(#${u}bm)"/>
-      <path d="M78 54 V92 M242 54 V92" stroke="#1f3a4d" stroke-width="2.5"/>
-      <rect x="66" y="42" width="28" height="12" rx="2" fill="#ecfccb" opacity=".92"/>
-      <rect x="226" y="42" width="28" height="12" rx="2" fill="#ecfccb" opacity=".92"/>
-      <path d="M24 94 Q160 68 296 94 L320 128 H0Z" fill="#0d1a2c"/>
-      <path d="M40 104 Q160 84 280 104 L298 126 H22Z" fill="#13263d"/>
-      <rect y="124" width="320" height="76" fill="#144d2a"/>
-      <g fill="#195d33"><rect x="0" y="132" width="320" height="11"/><rect x="0" y="154" width="320" height="11"/><rect x="0" y="176" width="320" height="12"/></g>
-      <g stroke="#dcfce7" stroke-width="1.3" fill="none" opacity=".68">
-        <path d="M36 130 H284 L306 196 H14Z"/>
-        <line x1="160" y1="130" x2="160" y2="196"/>
-        <ellipse cx="160" cy="160" rx="28" ry="10"/>
-        <polygon points="134,130 186,130 192,140 128,140"/>
-      </g>
-      <rect width="320" height="200" filter="url(#${u}gr)" opacity=".06"/>
-    </svg>`,
-    // 5: Rainy window with city bokeh
-    `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>
-      ${grain}
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1020"/><stop offset=".55" stop-color="#1a243e"/><stop offset="1" stop-color="#282d46"/></linearGradient>
-      <radialGradient id="${u}ba" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fde68a" stop-opacity=".85"/><stop offset=".6" stop-color="#f59e0b" stop-opacity=".28"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
-      <radialGradient id="${u}br" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fda4af" stop-opacity=".75"/><stop offset=".6" stop-color="#fb7185" stop-opacity=".24"/><stop offset="1" stop-color="#fb7185" stop-opacity="0"/></radialGradient>
-      <radialGradient id="${u}bb" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#bae6fd" stop-opacity=".78"/><stop offset=".6" stop-color="#60a5fa" stop-opacity=".24"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></radialGradient>
-    </defs>
-      <rect width="320" height="200" fill="url(#${u}s)"/>
-      <path d="M58 176 V92 H84 V176 M92 176 V68 H122 V176 M128 176 V84 H156 V176 M164 176 V62 H194 V176 M200 176 V86 H232 V176 M238 176 V100 H264 V176" fill="#0d1426" opacity=".88"/>
-      <g>
-        <circle cx="114" cy="112" r="10" fill="url(#${u}ba)"/>
-        <circle cx="144" cy="96" r="11" fill="url(#${u}bb)"/>
-        <circle cx="176" cy="108" r="10" fill="url(#${u}ba)"/>
-        <circle cx="204" cy="120" r="9" fill="url(#${u}br)"/>
-        <circle cx="132" cy="136" r="8" fill="url(#${u}br)"/>
-        <circle cx="164" cy="138" r="10" fill="url(#${u}ba)"/>
-        <circle cx="192" cy="92" r="8" fill="url(#${u}bb)"/>
-        <circle cx="96" cy="134" r="7" fill="url(#${u}bb)"/>
-        <circle cx="222" cy="138" r="7" fill="url(#${u}ba)"/>
-      </g>
-      <rect x="158" y="0" width="4" height="176" fill="#070a14" opacity=".52"/>
-      <rect x="0" y="176" width="320" height="24" fill="#060912"/>
-      <g stroke="#cbd5e1" stroke-width="1" stroke-linecap="round" opacity=".28">
-        <line x1="92" y1="24" x2="80" y2="56"/><line x1="138" y1="18" x2="124" y2="54"/>
-        <line x1="188" y1="28" x2="174" y2="62"/><line x1="232" y1="20" x2="218" y2="58"/>
-        <line x1="112" y1="118" x2="100" y2="152"/><line x1="210" y1="116" x2="196" y2="154"/>
-      </g>
-      <g fill="#e2e8f0" opacity=".46">
-        <circle cx="122" cy="76" r="1.6"/><circle cx="172" cy="64" r="1.4"/><circle cx="148" cy="126" r="1.8"/><circle cx="198" cy="144" r="1.5"/>
-      </g>
-      <rect width="320" height="200" filter="url(#${u}gr)" opacity=".065"/>
-    </svg>`
-  ];
-  return arts[artIdx%arts.length];
-}
 
 let pDur=724,p=449,pRate=1,pPlaying=true,pHolding2x=false,pCtrlTimer=null,pScrubbing=false;
 const scr=$('scr'),scrStage=$('scr-stage'),scrArt=$('scr-art'),pSeek=$('p-seek'),pBuf=$('p-buf'),pThumb=$('p-thumb'),pPlayBtn=$('p-play');
@@ -2716,8 +3033,35 @@ function fmtSigned(sec){
   const s=Math.round(sec);
   return (s>=0?'+':'-')+Math.floor(Math.abs(s)/60)+':'+String(Math.abs(s)%60).padStart(2,'0');
 }
+let currentPlayerArt=-1,artToken=0;
 function renderPlayerArt(artIdx){
-  scrArt.innerHTML=shelfArtSvg(artIdx,'pa');
+  const item=SHELF_ITEMS[artIdx%SHELF_ITEMS.length];
+  if(!item)return;
+  if(currentPlayerArt===artIdx&&scrArt.querySelector('img.is-on'))return;
+  currentPlayerArt=artIdx;
+  const tok=++artToken;
+  const next=document.createElement('img');
+  next.src=item.img;
+  next.alt='';
+  next.decoding='async';
+  if(!scrArt.firstElementChild||calm){
+    next.className='is-on';
+    scrArt.replaceChildren(next);
+    return;
+  }
+  scrArt.appendChild(next);
+  const reveal=()=>{
+    if(tok!==artToken){if(next.parentNode&&!next.classList.contains('is-on'))next.remove();return;}
+    requestAnimationFrame(()=>{
+      next.classList.add('is-on');
+      setTimeout(()=>{
+        if(tok!==artToken)return;
+        [...scrArt.children].forEach(el=>{if(el!==next)el.remove()});
+      },450);
+    });
+  };
+  if(next.complete)reveal();
+  else next.addEventListener('load',reveal,{once:true});
 }
 function showPlayer(){
   const frac=Math.max(0,Math.min(1,p/Math.max(1,pDur)));
@@ -2918,20 +3262,16 @@ pick('spd',i=>{pRate=[1,1.5,2][i];revealPlayerControls()});
 pick('sub',i=>{$('cc').hidden=!!i;revealPlayerControls()});
 
 /* ======================== SHELF + MOCKUP COVERS, FLIP & LOAD TO PLAYER ======================== */
-document.querySelectorAll('.tl-thumb[data-art]').forEach(el=>{
-  el.insertAdjacentHTML('afterbegin',shelfArtSvg(Number(el.dataset.art),'ml'));
-});
 const shelf=$('shelf');
 shelf.innerHTML=SHELF_ITEMS.map((item,i)=>`
   <button type="button" class="sh-item${i===0?' is-active':''}" data-idx="${i}">
     <span class="sh-thumb cover-art">
-      ${shelfArtSvg(item.art,'sh')}
-      <span class="sh-dur">${item.badge}</span>
-      <span class="sh-prog"><i style="--prog:${item.prog}"></i></span>
+      <img src="${item.img}" alt="${item.title}" loading="lazy" decoding="async">
     </span>
     <span class="sh-meta">
       <strong>${item.title}</strong>
-      <small>${item.cat}</small>
+      <small>${item.cat} · ${item.badge}</small>
+      <span class="sh-prog"><i style="--prog:${item.prog}"></i></span>
     </span>
   </button>`).join('');
 
@@ -3432,6 +3772,178 @@ smithMark.addEventListener('touchmove',e=>{
   if(e.touches[0]){smithActive=true;smithX=e.touches[0].clientX;queueSmith()}
 },{passive:true});
 smithMark.addEventListener('touchend',()=>{setTimeout(()=>{smithActive=false;queueSmith()},260)},{passive:true});
+
+/* ======================== SHARE WITH IPHONE DEMO ======================== */
+(()=>{
+  const root=$('iphone-share');
+  if(!root)return;
+  const qrMain=$('iph-qr-main'),qrMini=$('iph-qr-mini');
+  const andFiles=$('iph-and-files'),iosFiles=$('iph-ios-files');
+  const stepBtns=[...root.querySelectorAll('.iph-step')];
+  const dirBtns=[...root.querySelectorAll('.iph-dir-btn')];
+  const pauseBtn=$('iph-pause'),replayBtn=$('iph-replay'),brTrack=$('iph-br-track');
+
+  // Build deterministic 15x15 decorative QR matrix with 3 corner finder patterns
+  function buildQr(el){
+    const finder=(r,c)=>(r<5&&c<5)||(r<5&&c>=10)||(r>=10&&c<5);
+    const inFinder=(r,c)=>{
+      const lr=r>=10?r-10:r,lc=c>=10?c-10:c;
+      return (lr===0||lr===4||lc===0||lc===4)||(lr===2&&lc===2);
+    };
+    let html='';
+    for(let r=0;r<15;r++){
+      for(let c=0;c<15;c++){
+        let cls='';
+        if(finder(r,c)){
+          cls=inFinder(r,c)?((r===2&&c===2)||(r===2&&c===12)||(r===12&&c===2)?'acc':'on'):'';
+        }else if((r===5||c===5)&&(r+c)%2===0){
+          cls='on';
+        }else if(((r*7+c*11+r*c*3)%5)<2){
+          cls=(r===7&&c===7)?'acc':'on';
+        }
+        html+=`<i${cls?` class="${cls}"`:''}></i>`;
+      }
+    }
+    el.innerHTML=html;
+  }
+  buildQr(qrMain);buildQr(qrMini);
+
+  const FILES=[
+    {name:'Goa sunset.mp4',size:'38.4 MB',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>'},
+    {name:'Night drive.mp3',size:'8.2 MB',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>'},
+    {name:'Trip notes.pdf',size:'1.4 MB',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'}
+  ];
+  const fileMarkup=(f)=>`<div class="iph-file"><span class="iph-ficon">${f.icon}</span><span class="iph-fmeta"><strong>${f.name}</strong><small>${f.size}</small></span><span class="iph-ftick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.2 4.2L19 7"/></svg></span><span class="iph-fbar"><i></i></span></div>`;
+  andFiles.innerHTML=FILES.map(fileMarkup).join('');
+  iosFiles.innerHTML=FILES.map(fileMarkup).join('');
+
+  let step=0,dir='to-android',inView=false,userPaused=false,stepTimer=null,xferTimers=[];
+
+  function clearXferTimers(){
+    xferTimers.forEach(t=>clearTimeout(t));
+    xferTimers=[];
+  }
+
+  function resetBars(instant){
+    clearXferTimers();
+    [andFiles,iosFiles].forEach(list=>{
+      list.querySelectorAll('.iph-file').forEach(row=>{
+        row.classList.remove('is-go','is-done');
+        if(instant){
+          row.classList.add('is-go','is-done');
+        }
+      });
+    });
+  }
+
+  function runBars(){
+    clearXferTimers();
+    if(calm){
+      resetBars(true);
+      return;
+    }
+    resetBars(false);
+    const lists=[andFiles,iosFiles];
+    FILES.forEach((_,idx)=>{
+      const delay=120+idx*480;
+      xferTimers.push(setTimeout(()=>{
+        if(step!==2)return;
+        lists.forEach(l=>l.children[idx].classList.add('is-go'));
+      },delay));
+      xferTimers.push(setTimeout(()=>{
+        if(step!==2)return;
+        lists.forEach(l=>l.children[idx].classList.add('is-done'));
+      },delay+860));
+    });
+  }
+
+  function syncText(){
+    const toAnd=dir==='to-android';
+    root.dataset.dir=dir;
+    dirBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dir===dir)));
+    $('iph-and-title').textContent=toAnd?'Receive from iPhone':'Send to iPhone';
+    $('iph-and-sub').textContent=toAnd?'Scan this code with the iPhone camera':'Selected 3 files · Scan to download';
+    $('iph-qr-cap').textContent=toAnd?'Open in Safari to send':'Open in Safari to save';
+    $('iph-and-wait').textContent=step===1?'Safari connected':'Waiting for iPhone…';
+    $('iph-and-xtitle').textContent=toAnd?'Receiving from Safari':'Sending to iPhone';
+    $('iph-ios-xtitle').textContent=toAnd?'Sending to Android':'Receiving from Android';
+    $('iph-ios-xsub').textContent='Keep Safari open until complete';
+    $('iph-idle-sub').textContent=toAnd?'Point at Lumen’s QR code to send files via Safari.':'Point at Lumen’s QR code to receive files in Safari.';
+  }
+
+  function renderStep(nextStep){
+    step=nextStep;
+    root.dataset.step=String(step);
+    stepBtns.forEach((b,i)=>{
+      const on=i===step;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-selected',String(on));
+    });
+    $('iph-and-qr').classList.toggle('is-on',step<2);
+    $('iph-and-xfer').classList.toggle('is-on',step===2);
+    $('iph-ios-idle').classList.toggle('is-on',step===0);
+    $('iph-ios-scan').classList.toggle('is-on',step===1);
+    $('iph-ios-xfer').classList.toggle('is-on',step===2);
+    brTrack.classList.toggle('is-active',step===2);
+    syncText();
+    if(step===2)runBars();
+    else resetBars(false);
+  }
+
+  function scheduleNext(){
+    clearTimeout(stepTimer);
+    if(calm||!inView||document.hidden||userPaused)return;
+    const wait=step===2?3400:2200;
+    stepTimer=setTimeout(()=>{
+      renderStep((step+1)%3);
+      scheduleNext();
+    },wait);
+  }
+
+  function setPaused(paused){
+    userPaused=paused;
+    pauseBtn.setAttribute('aria-pressed',String(paused));
+    pauseBtn.setAttribute('aria-label',paused?'Resume animation':'Pause animation');
+    pauseBtn.querySelector('span').textContent=paused?'Resume':'Pause';
+    pauseBtn.querySelector('svg').innerHTML=paused
+      ?'<path d="M8 5l11 7-11 7z"/>'
+      :'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+    if(paused)clearTimeout(stepTimer);
+    else scheduleNext();
+  }
+
+  dirBtns.forEach(b=>b.onclick=()=>{
+    if(b.dataset.dir===dir)return;
+    dir=b.dataset.dir;
+    renderStep(step);
+    scheduleNext();
+  });
+
+  stepBtns.forEach((b,i)=>b.onclick=()=>{
+    renderStep(i);
+    scheduleNext();
+  });
+
+  pauseBtn.onclick=()=>setPaused(!userPaused);
+  replayBtn.onclick=()=>{
+    setPaused(false);
+    renderStep(0);
+    scheduleNext();
+  };
+
+  const iphObs=new IntersectionObserver(entries=>{
+    inView=entries[0].isIntersecting;
+    if(inView)scheduleNext();
+    else clearTimeout(stepTimer);
+  },{threshold:0.22});
+  iphObs.observe(root);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)clearTimeout(stepTimer);
+    else if(inView)scheduleNext();
+  });
+
+  renderStep(0);
+})();
 
 /* ======================== PAUSE OFF-SCREEN ANIMATIONS ======================== */
 const animObs=new IntersectionObserver(es=>{
