@@ -15,6 +15,7 @@
 <link id="favicon" rel="icon" type="image/png" href="/assets/aistudio/lumen-icon-transparent_222c4f2b.png">
 <link rel="preload" as="image" href="/assets/splash/lumen_pane_violet.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=DM+Sans:opsz,wght@9..40,700;9..40,800&family=Manrope:wght@400;700&family=Syne:wght@500&display=swap" rel="stylesheet">
+<script>(()=>{const q=matchMedia('(prefers-color-scheme: light)');window.applyTheme=t=>{if(t)try{localStorage.setItem('lumen.theme',t)}catch(e){}else{try{t=localStorage.getItem('lumen.theme')}catch(e){}}t=t||window.lt||'system';window.lt=t;const l=t==='light'||(t==='system'&&q.matches);document.documentElement.classList.toggle('light',l);document.querySelectorAll('[data-theme-opt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeOpt===t))};applyTheme();q.addEventListener('change',()=>applyTheme())})()</script>
 <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-hero');</script>
 <style>
 :root{
@@ -1791,6 +1792,20 @@ footer.site-foot{
   .m-more-body>#yours>.container>h2{font-size:clamp(22px,5.8vw,26px);margin-bottom:6px}
   .m-more-body .sw{flex-wrap:wrap}
 }
+:root.light .nb-tint{background:linear-gradient(to bottom,rgba(255,255,255,.9),rgba(255,255,255,.6) 60%,transparent)}
+:root.light{--k:#fff;--w:#171615;--s:#f1edfa;--p:#7443de;color-scheme:light}
+:root.light :is(#mockups,.iph-phone,#share-demo){--k:#000;--w:#EDEAF5;--s:#17141f;--p:#9B6BFF;color-scheme:dark}
+:where(:root.light) :is(#mockups,.iph-phone,#share-demo){color:var(--w)}
+#set{margin:auto;width:min(340px,calc(100% - 32px));border:0;border-radius:28px;padding:20px;background:var(--s);color:var(--w)}
+#set::backdrop{background:#0009;backdrop-filter:blur(8px)}
+#set h2{font-size:18px;margin-bottom:12px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--k)}
+.seg button{flex:1;min-height:40px;border:0;border-radius:99px;background:none;color:inherit;font:600 13px Manrope,sans-serif}
+.seg button[aria-pressed=true]{background:var(--p);color:var(--k)}
+#set a,#set>form button{display:block;width:100%;margin-top:12px;padding:10px;text-align:center;color:inherit;font:600 14px Manrope,sans-serif;background:none;border:0;text-decoration:none}
+.easy{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:20px 0}
+.easy li{background:var(--k);color:var(--w);border-radius:24px;padding:18px}
+.easy strong{display:block;font-size:17px}
 </style>
 </head>
 <body>
@@ -1803,16 +1818,23 @@ footer.site-foot{
 <i class="nb nb-tint" aria-hidden="true"></i>
 <header class="site-nav" id="site-nav">
   <div class="container nav-in">
-    <a class="nav-brand" href="#top">
+    <a class="nav-brand" href="#top" aria-haspopup="dialog" aria-label="lumen settings" onclick="event.preventDefault();applyTheme();document.getElementById('set').showModal()">
       <span class="logo-tint nav-logo" aria-hidden="true">
         <img src="/assets/aistudio/lumen-icon-transparent_222c4f2b.png" alt="">
         <i class="logo-tint-ov"></i>
       </span>
       <span>lumen</span>
     </a>
+    <button type="button" aria-label="Theme" aria-haspopup="dialog" onclick="applyTheme();document.getElementById('set').showModal()" style="margin-left:auto;margin-right:8px;width:36px;height:36px;flex:none;border:0;border-radius:99px;background:var(--s);color:var(--w);font-size:18px;pointer-events:auto">◐</button>
     <a class="nav-cta" href="https://github.com/smith-png/Lumen/releases/latest">Get the app</a>
   </div>
 </header>
+<dialog id="set" aria-labelledby="set-t" onclick="if(event.target===this)this.close()">
+  <h2 id="set-t">Theme</h2>
+  <div class="seg" role="group" aria-labelledby="set-t"><button type="button" data-theme-opt="system" onclick="applyTheme('system')">System</button><button type="button" data-theme-opt="light" onclick="applyTheme('light')">Light</button><button type="button" data-theme-opt="dark" onclick="applyTheme('dark')">Dark</button></div>
+  <a href="/setup/">Set up your own server</a>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 <main>
 <section class="hero" id="top">
   <div class="container">
@@ -2201,178 +2223,13 @@ footer.site-foot{
   </div>
 </section>
 
-<section class="iph-band" id="iphone-share" data-dir="to-android" data-step="0" aria-label="Share with iPhone">
+<section class="iph-band" id="iphone-share" aria-label="Share with iPhone">
   <div class="container">
-    <div class="iph-head">
-      <div class="iph-head-txt">
-        <h2>Share with iPhone. No app needed.</h2>
-        <p>Scan, open in Safari, send. Both ways, over the same Wi-Fi or Lumen’s hotspot.</p>
-      </div>
-      <div class="iph-dir" role="group" aria-label="Transfer direction">
-        <button type="button" class="iph-dir-btn" id="iph-dir-a" data-dir="to-android" aria-pressed="true">iPhone → Android</button>
-        <button type="button" class="iph-dir-btn" id="iph-dir-b" data-dir="to-iphone" aria-pressed="false">Android → iPhone</button>
-      </div>
-    </div>
-
-    <div class="iph-panel">
-      <div class="iph-panel-top">
-        <div class="iph-ctls">
-          <button type="button" class="iph-ctl" id="iph-pause" aria-pressed="false" aria-label="Pause animation">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-            <span class="sr-only">Pause</span>
-          </button>
-          <button type="button" class="iph-ctl" id="iph-replay" aria-label="Replay animation">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-            <span class="sr-only">Replay</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="iph-phones">
-        <!-- Left phone: Lumen -->
-        <div class="iph-unit">
-          <div class="iph-phone" aria-hidden="true">
-            <div class="iph-scr">
-              <div class="iph-body">
-                <!-- Left Step 1 & 2: QR screen -->
-                <div class="iph-pane is-on" id="iph-and-qr">
-                  <div class="iph-app-bar">
-                    <span class="iph-app-name">Lumen</span>
-                    <span class="iph-net-tag">Wi-Fi · Hotspot</span>
-                  </div>
-                  <div>
-                    <div class="iph-mode-title" id="iph-and-title">Receive from iPhone</div>
-                    <div class="iph-mode-sub" id="iph-and-sub">Scan this code with the iPhone camera</div>
-                  </div>
-                  <div class="iph-qr-card">
-                    <div class="iph-qr-box">
-                      <div class="iph-qr-grid" id="iph-qr-main"></div>
-                    </div>
-                    <span class="iph-qr-cap" id="iph-qr-cap">Open in Safari to send</span>
-                  </div>
-                  <div class="iph-wait-pill"><b></b><span id="iph-and-wait">Waiting for iPhone…</span></div>
-                </div>
-
-                <!-- Left Step 3: File progress + ticks -->
-                <div class="iph-pane" id="iph-and-xfer">
-                  <div class="iph-app-bar">
-                    <span class="iph-app-name">Lumen</span>
-                    <span class="iph-net-tag" id="iph-and-net">Connected</span>
-                  </div>
-                  <div>
-                    <div class="iph-mode-title" id="iph-and-xtitle">Receiving from Safari</div>
-                    <div class="iph-mode-sub">Direct over local Wi-Fi</div>
-                  </div>
-                  <div class="iph-xfer-list" id="iph-and-files"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bridge -->
-        <div class="iph-bridge" aria-hidden="true">
-          <div class="iph-br-track" id="iph-br-track">
-            <span class="iph-br-arrow">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-            </span>
-          </div>
-          <span class="iph-br-lbl" id="iph-br-lbl">Local Wi-Fi</span>
-        </div>
-
-        <!-- Right phone: Safari -->
-        <div class="iph-unit">
-          <div class="iph-phone" aria-hidden="true">
-            <div class="iph-scr">
-              <div class="iph-body">
-                <!-- Right Step 1: Standby -->
-                <div class="iph-pane is-on" id="iph-ios-idle">
-                  <div class="iph-app-bar">
-                    <span class="iph-app-name">Safari</span>
-                    <span class="iph-net-tag">No app needed</span>
-                  </div>
-                  <div class="iph-standby">
-                    <span class="iph-cam-badge">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
-                    </span>
-                    <strong>Ready to scan</strong>
-                    <span id="iph-idle-sub">Point at Lumen’s QR code to open the local page in Safari.</span>
-                  </div>
-                  <div class="iph-saf-bar">
-                    <span>lumen.local</span>
-                  </div>
-                </div>
-
-                <!-- Right Step 2: Camera scans QR -> Safari banner -->
-                <div class="iph-pane" id="iph-ios-scan">
-                  <div class="iph-app-bar">
-                    <span class="iph-app-name">Safari</span>
-                    <span class="iph-net-tag">QR detected</span>
-                  </div>
-                  <div class="iph-cam-view">
-                    <div class="iph-reticle">
-                      <span class="c1"></span><span class="c2"></span><span class="c3"></span><span class="c4"></span>
-                      <div class="iph-mini-qr">
-                        <div class="iph-qr-grid" id="iph-qr-mini"></div>
-                      </div>
-                      <div class="iph-scan-line"></div>
-                    </div>
-                    <div class="iph-saf-toast">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="13" height="13"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-5 2 2-5z"/></svg>
-                      <span>Open in Safari</span>
-                    </div>
-                  </div>
-                  <div class="iph-saf-bar">
-                    <span>lumen.local</span>
-                  </div>
-                </div>
-
-                <!-- Right Step 3: Safari file list + progress -->
-                <div class="iph-pane" id="iph-ios-xfer">
-                  <div class="iph-app-bar">
-                    <span class="iph-app-name">Safari</span>
-                    <span class="iph-net-tag">Connected</span>
-                  </div>
-                  <div>
-                    <div class="iph-mode-title" id="iph-ios-xtitle">Sending to Android</div>
-                    <div class="iph-mode-sub" id="iph-ios-xsub">Keep Safari open until complete</div>
-                  </div>
-                  <div class="iph-xfer-list" id="iph-ios-files"></div>
-                  <div class="iph-saf-bar">
-                    <span>lumen.local</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="iph-steps" role="tablist" aria-label="Transfer steps">
-      <button type="button" class="iph-step is-active" role="tab" aria-selected="true" data-step="0">
-        <span class="iph-num">1</span>
-        <span>
-          <strong id="iph-s1-t">Lumen shows the QR code</strong>
-          <small id="iph-s1-d">Tap “Receive from iPhone” or “Send to iPhone” right in Lumen.</small>
-        </span>
-      </button>
-      <button type="button" class="iph-step" role="tab" aria-selected="false" data-step="1">
-        <span class="iph-num">2</span>
-        <span>
-          <strong>Scan and open in Safari</strong>
-          <small>The iPhone camera scans it and opens a lightweight local Safari page.</small>
-        </span>
-      </button>
-      <button type="button" class="iph-step" role="tab" aria-selected="false" data-step="2">
-        <span class="iph-num">3</span>
-        <span>
-          <strong id="iph-s3-t">Files move across</strong>
-          <small id="iph-s3-d">Watch each file fill smoothly with progress bars and checkmarks.</small>
-        </span>
-      </button>
-    </div>
-
+    <div class="iph-head"><div class="iph-head-txt">
+      <h2>Share with iPhone. No app needed.</h2>
+      <p>Works both ways, over the same Wi-Fi or Lumen’s hotspot.</p>
+    </div></div>
+    <ol class="easy"><li><strong>1. Scan</strong>Point the iPhone camera at the QR code in Lumen.</li><li><strong>2. Open in Safari</strong>Nothing to install.</li><li><strong>3. Send or save</strong>Pick files to send, or save the ones you receive.</li></ol>
     <div class="iph-foot">
       <ul class="iph-facts">
         <li>No iPhone app</li>
@@ -2790,7 +2647,7 @@ function mountScenes(host,activeIndex){
 
 /* ======================== TABLET MOCKUP CAROUSEL + SEGMENTED PILL ======================== */
 const track=$('m-track'),slides=[...track.querySelectorAll('.m-slide')],seg=$('m-seg'),segHi=$('m-seg-hi');
-let activeSlide=0,segSpringUntil=0;
+let activeSlide=0,segSpringUntil=0,segLock=false;
 slides.forEach((s,i)=>{
   const b=document.createElement('button');
   b.type='button';b.className='m-seg-btn';
@@ -2837,7 +2694,7 @@ function syncCarouselUI(idx,springPill){
 }
 function goToSlide(idx,spring){
   idx=Math.max(0,Math.min(slides.length-1,idx));
-  if(spring&&!calm)segSpringUntil=Date.now()+460;
+  segLock=true;
   syncCarouselUI(idx,true);
   track.scrollTo({left:slideTargetLeft(idx),behavior:calm?'auto':'smooth'});
 }
@@ -2863,11 +2720,13 @@ track.addEventListener('scroll',()=>{
         }
       }
     }
-    const best=Math.max(0,Math.min(slides.length-1,Math.round(frac)));
-    if(Date.now()>segSpringUntil)positionSegHi(frac,false);
-    if(best!==activeSlide)syncCarouselUI(best,false);
+    const best=Math.round(frac);
+    if(!segLock&&best!==activeSlide)syncCarouselUI(best,true);
   });
 },{passive:true});
+
+// A finger, wheel or mouse on the carousel hands the pill back to scrolling
+['pointerdown','touchstart','wheel'].forEach(n=>track.addEventListener(n,()=>segLock=false,{passive:true}));
 
 // Mouse drag support for carousel
 let dragState=null,suppressClick=false;
@@ -3288,13 +3147,14 @@ const setHeroSplashAccent=(()=>{
       return;
     }
     const {lockupW,badgeRestL,badgeW,wordRestL,wordW}=metrics;
-    const scale=(1.58-.58*word)*(.7+.3*appear);
+    const scale=(1.25-.25*word)*(.7+.3*appear);
+    const ty=-((1.25-1)*badge.offsetHeight/2+8)*(1-word);
     const dxStart=lockupW/2-(badgeRestL+badgeW/2);
     const tx=dxStart*(1-word);
-    badge.style.transform=`translate3d(${tx.toFixed(2)}px,0,0) scale(${scale.toFixed(4)})`;
+    badge.style.transform=`translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
 
     const badgeRight=badgeRestL+badgeW/2+tx+(badgeW*scale)/2;
-    const badgeRight0=lockupW/2+(badgeW*1.58)/2;
+    const badgeRight0=lockupW/2+(badgeW*1.25)/2;
     const wordLeft0=badgeRight0-wordW;
     const wordLeft=wordLeft0+(wordRestL-wordLeft0)*word;
     const wordTx=wordLeft-wordRestL;
@@ -4183,185 +4043,6 @@ smithMark.addEventListener('touchmove',e=>{
   if(e.touches[0]){smithActive=true;smithX=e.touches[0].clientX;queueSmith()}
 },{passive:true});
 smithMark.addEventListener('touchend',()=>{setTimeout(()=>{smithActive=false;queueSmith()},260)},{passive:true});
-
-/* ======================== SHARE WITH IPHONE DEMO ======================== */
-(()=>{
-  const root=$('iphone-share');
-  if(!root)return;
-  const qrMain=$('iph-qr-main'),qrMini=$('iph-qr-mini');
-  const andFiles=$('iph-and-files'),iosFiles=$('iph-ios-files');
-  const stepBtns=[...root.querySelectorAll('.iph-step')];
-  const dirBtns=[...root.querySelectorAll('.iph-dir-btn')];
-  const pauseBtn=$('iph-pause'),replayBtn=$('iph-replay'),brTrack=$('iph-br-track');
-
-  // Build deterministic 15x15 decorative QR matrix with 3 corner finder patterns
-  function buildQr(el){
-    const finder=(r,c)=>(r<5&&c<5)||(r<5&&c>=10)||(r>=10&&c<5);
-    const inFinder=(r,c)=>{
-      const lr=r>=10?r-10:r,lc=c>=10?c-10:c;
-      return (lr===0||lr===4||lc===0||lc===4)||(lr===2&&lc===2);
-    };
-    let html='';
-    for(let r=0;r<15;r++){
-      for(let c=0;c<15;c++){
-        let cls='';
-        if(finder(r,c)){
-          cls=inFinder(r,c)?((r===2&&c===2)||(r===2&&c===12)||(r===12&&c===2)?'acc':'on'):'';
-        }else if((r===5||c===5)&&(r+c)%2===0){
-          cls='on';
-        }else if(((r*7+c*11+r*c*3)%5)<2){
-          cls=(r===7&&c===7)?'acc':'on';
-        }
-        html+=`<i${cls?` class="${cls}"`:''}></i>`;
-      }
-    }
-    el.innerHTML=html;
-  }
-  buildQr(qrMain);buildQr(qrMini);
-
-  const FILES=[
-    {name:'Goa sunset.mp4',size:'38.4 MB',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>'},
-    {name:'Night drive.mp3',size:'8.2 MB',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>'},
-    {name:'Trip notes.pdf',size:'1.4 MB',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'}
-  ];
-  const fileMarkup=(f)=>`<div class="iph-file"><span class="iph-ficon">${f.icon}</span><span class="iph-fmeta"><strong>${f.name}</strong><small>${f.size}</small></span><span class="iph-ftick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.2 4.2L19 7"/></svg></span><span class="iph-fbar"><i></i></span></div>`;
-  andFiles.innerHTML=FILES.map(fileMarkup).join('');
-  iosFiles.innerHTML=FILES.map(fileMarkup).join('');
-
-  let step=0,dir='to-android',inView=false,userPaused=false,stepTimer=null,xferTimers=[];
-
-  function clearXferTimers(){
-    xferTimers.forEach(t=>clearTimeout(t));
-    xferTimers=[];
-  }
-
-  function resetBars(instant){
-    clearXferTimers();
-    [andFiles,iosFiles].forEach(list=>{
-      list.querySelectorAll('.iph-file').forEach(row=>{
-        row.classList.remove('is-go','is-done');
-        if(instant){
-          row.classList.add('is-go','is-done');
-        }
-      });
-    });
-  }
-
-  function runBars(){
-    clearXferTimers();
-    if(calm){
-      resetBars(true);
-      return;
-    }
-    resetBars(false);
-    const lists=[andFiles,iosFiles];
-    FILES.forEach((_,idx)=>{
-      const delay=120+idx*480;
-      xferTimers.push(setTimeout(()=>{
-        if(step!==2)return;
-        lists.forEach(l=>l.children[idx].classList.add('is-go'));
-      },delay));
-      xferTimers.push(setTimeout(()=>{
-        if(step!==2)return;
-        lists.forEach(l=>l.children[idx].classList.add('is-done'));
-      },delay+860));
-    });
-  }
-
-  function syncText(){
-    const toAnd=dir==='to-android';
-    root.dataset.dir=dir;
-    dirBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dir===dir)));
-    $('iph-and-title').textContent=toAnd?'Receive from iPhone':'Send to iPhone';
-    $('iph-and-sub').textContent=toAnd?'Scan this code with the iPhone camera':'Selected 3 files · Scan to download';
-    $('iph-qr-cap').textContent=toAnd?'Open in Safari to send':'Open in Safari to save';
-    $('iph-and-wait').textContent=step===1?'Safari connected':'Waiting for iPhone…';
-    $('iph-and-xtitle').textContent=toAnd?'Receiving from Safari':'Sending to iPhone';
-    $('iph-ios-xtitle').textContent=toAnd?'Sending to Android':'Receiving from Android';
-    $('iph-ios-xsub').textContent='Keep Safari open until complete';
-    $('iph-idle-sub').textContent=toAnd?'Point at Lumen’s QR code to send files via Safari.':'Point at Lumen’s QR code to receive files in Safari.';
-  }
-
-  function renderStep(nextStep){
-    step=nextStep;
-    root.dataset.step=String(step);
-    stepBtns.forEach((b,i)=>{
-      const on=i===step;
-      b.classList.toggle('is-active',on);
-      b.setAttribute('aria-selected',String(on));
-    });
-    $('iph-and-qr').classList.toggle('is-on',step<2);
-    $('iph-and-xfer').classList.toggle('is-on',step===2);
-    $('iph-ios-idle').classList.toggle('is-on',step===0);
-    $('iph-ios-scan').classList.toggle('is-on',step===1);
-    $('iph-ios-xfer').classList.toggle('is-on',step===2);
-    brTrack.classList.toggle('is-active',step===2);
-    syncText();
-    if(step===2)runBars();
-    else resetBars(false);
-  }
-
-  function scheduleNext(){
-    clearTimeout(stepTimer);
-    if(calm||!inView||document.hidden||userPaused)return;
-    const wait=step===2?3400:2200;
-    stepTimer=setTimeout(()=>{
-      renderStep((step+1)%3);
-      scheduleNext();
-    },wait);
-  }
-
-  function setPaused(paused){
-    userPaused=paused;
-    pauseBtn.setAttribute('aria-pressed',String(paused));
-    pauseBtn.setAttribute('aria-label',paused?'Resume animation':'Pause animation');
-    pauseBtn.querySelector('span').textContent=paused?'Resume':'Pause';
-    pauseBtn.querySelector('svg').innerHTML=paused
-      ?'<path d="M8 5l11 7-11 7z"/>'
-      :'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
-    if(paused)clearTimeout(stepTimer);
-    else scheduleNext();
-  }
-
-  dirBtns.forEach(b=>b.onclick=()=>{
-    if(b.dataset.dir===dir)return;
-    dir=b.dataset.dir;
-    renderStep(step);
-    scheduleNext();
-  });
-
-  stepBtns.forEach((b,i)=>b.onclick=()=>{
-    renderStep(i);
-    scheduleNext();
-  });
-
-  pauseBtn.onclick=()=>setPaused(!userPaused);
-  replayBtn.onclick=()=>{
-    setPaused(false);
-    renderStep(0);
-    scheduleNext();
-  };
-
-  const iphObs=new IntersectionObserver(entries=>{
-    inView=entries[0].isIntersecting;
-    if(inView)scheduleNext();
-    else clearTimeout(stepTimer);
-  },{threshold:0.22});
-  iphObs.observe(root);
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)clearTimeout(stepTimer);
-    else if(inView)scheduleNext();
-  });
-  window.__lumenIphRefresh=()=>{
-    const r=root.getBoundingClientRect();
-    const shown=root.offsetParent!==null&&r.width>0&&r.height>0;
-    inView=shown&&r.bottom>0&&r.top<window.innerHeight;
-    if(inView)scheduleNext();
-    else clearTimeout(stepTimer);
-  };
-
-  renderStep(0);
-})();
 
 /* ======================== PAUSE OFF-SCREEN ANIMATIONS ======================== */
 const animObs=new IntersectionObserver(es=>{
